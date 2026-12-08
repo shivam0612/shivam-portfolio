@@ -57,9 +57,7 @@ function dateText(value: string): string {
 }
 
 function localDateTime(value: Date): string {
-  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
