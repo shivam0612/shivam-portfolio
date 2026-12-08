@@ -3,8 +3,14 @@ import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCallback);
 const chunks = [];
-for await (const chunk of process.stdin) chunks.push(chunk);
-const password = Buffer.concat(chunks).toString('utf8').replace(/[\r\n]+$/, '');
+
+for await (const chunk of process.stdin) {
+  chunks.push(chunk);
+}
+
+const password = Buffer.concat(chunks)
+  .toString('utf8')
+  .replace(/[\r\n]+$/, '');
 
 if (password.length < 12 || password.length > 256) {
   console.error('Provide a password between 12 and 256 characters through standard input.');
