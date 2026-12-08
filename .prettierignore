@@ -9,6 +9,3 @@ package-lock.json
 backup-*/**
 **/backup-*/**
 **/*.backup-*
-
-# Hand-authored private journal theme stylesheet
-client/src/styles/journal.css
