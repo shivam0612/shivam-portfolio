@@ -81,6 +81,7 @@ const entrySchema = z.object({
   entryDate: z.string().datetime().optional(),
 });
 
+// prettier-ignore
 export function createJournalRouter({
   prisma,
   config,
