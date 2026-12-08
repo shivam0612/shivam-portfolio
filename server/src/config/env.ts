@@ -167,7 +167,7 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
   }
 
   if (e.CONTACT_SEND_ACKNOWLEDGEMENT && !email) {
-    problems.push('CONTACT_SEND_ACKNOWLEDGEMENT=true requires SMTP settings.');
+    problems.push('CONTACT_SEND_ACKNOWLEDGEMENT=true requires the SMTP settings.');
   }
 
   const journalFields = [
