@@ -4,10 +4,19 @@ The journal is a single-owner feature. It has no registration endpoint, is not i
 
 ## Configure the owner account
 
-1. Generate a password hash from the repository root:
+1. Generate a password hash from the repository root. In PowerShell, use a hidden prompt so the password is not placed in command history:
 
-   ```bash
-   node server/scripts/hash-journal-password.mjs "Use-a-long-unique-password"
+   ```powershell
+   $secure = Read-Host "Journal password" -AsSecureString
+   $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+   try {
+     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+     $hash = $plain | node server/scripts/hash-journal-password.mjs
+     $hash
+   } finally {
+     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+     Remove-Variable plain, secure -ErrorAction SilentlyContinue
+   }
    ```
 
    Choose a password of at least 12 characters. The command prints a scrypt hash. Do not put the plain password in an environment file or commit it.
