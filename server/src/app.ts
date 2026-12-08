@@ -100,14 +100,17 @@ export function createApp({
 
   // Private journal is disabled unless all owner credentials and the session secret are configured.
   if (config.journal && prisma) {
-    api.use('/journal', createJournalRouter({
-      prisma,
-      config: config.journal,
-      loginLimiter: createLimiter(
-        { max: 5, windowMs: 15 * 60_000 },
-        'Too many sign-in attempts. Please wait 15 minutes before trying again.',
-      ),
-    }));
+    api.use(
+      '/journal',
+      createJournalRouter({
+        prisma,
+        config: config.journal,
+        loginLimiter: createLimiter(
+          { max: 5, windowMs: 15 * 60_000 },
+          'Too many sign-in attempts. Please wait 15 minutes before trying again.',
+        ),
+      }),
+    );
   }
 
   const contactService = new ContactService({ repository, notifications, logger, now });
@@ -161,7 +164,9 @@ export function createApp({
     app.use((req, res, next) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return next();
       if (path.extname(req.path)) return next();
-      if (req.path === '/journal' || req.path.startsWith('/journal/')) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      if (req.path === '/journal' || req.path.startsWith('/journal/')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      }
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(indexHtml);
     });
