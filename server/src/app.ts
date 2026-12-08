@@ -161,6 +161,7 @@ export function createApp({
     app.use((req, res, next) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return next();
       if (path.extname(req.path)) return next();
+      if (req.path === '/journal' || req.path.startsWith('/journal/')) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(indexHtml);
     });
