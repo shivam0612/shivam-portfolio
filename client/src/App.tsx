@@ -12,6 +12,7 @@ const Skills = lazy(loaders.skills);
 const Contact = lazy(loaders.contact);
 const Privacy = lazy(loaders.privacy);
 const NotFound = lazy(loaders.notFound);
+const Journal = lazy(() => import('./pages/Journal'));
 
 /** Route table. The router itself (BrowserRouter / MemoryRouter) is provided by main.tsx or tests. */
 export default function App() {
