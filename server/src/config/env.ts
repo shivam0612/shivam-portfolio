@@ -10,9 +10,7 @@ export interface EmailConfig {
   user: string | null;
   pass: string | null;
   timeoutMs: number;
-  /** Where owner notifications are delivered. */
   notifyTo: string;
-  /** Verified sender address used in the From header. */
   from: string;
 }
 
@@ -36,10 +34,17 @@ export interface AppConfig {
   notifications: { retryIntervalMs: number; maxAttempts: number; leaseMs: number };
   adminApiToken: string | null;
   siteName: string;
+  journal: {
+    username: string;
+    passwordHash: string;
+    sessionSecret: string;
+    secureCookie: boolean;
+  } | null;
 }
 
 export class ConfigError extends Error {
   readonly problems: string[];
+
   constructor(problems: string[]) {
     super(`Invalid server configuration:\n - ${problems.join('\n - ')}`);
     this.name = 'ConfigError';
@@ -101,6 +106,12 @@ const envSchema = z.object({
     z.string().min(32, 'must be at least 32 characters').optional(),
   ),
   SITE_NAME: z.preprocess(blank, z.string().default('Shivam Patel Portfolio')),
+  JOURNAL_ADMIN_USERNAME: z.preprocess(blank, z.string().trim().min(1).max(64).optional()),
+  JOURNAL_ADMIN_PASSWORD_HASH: z.preprocess(blank, z.string().optional()),
+  JOURNAL_SESSION_SECRET: z.preprocess(
+    blank,
+    z.string().min(32, 'must be at least 32 characters').optional(),
+  ),
 });
 
 const emailLike = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -114,23 +125,24 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
       parsed.error.issues.map((i) => `${i.path.join('.') || 'env'}: ${i.message}`),
     );
   }
+
   const e = parsed.data;
   const problems: string[] = [];
-
   const emailFields = {
     SMTP_HOST: e.SMTP_HOST,
     CONTACT_NOTIFICATION_EMAIL: e.CONTACT_NOTIFICATION_EMAIL,
     CONTACT_FROM_EMAIL: e.CONTACT_FROM_EMAIL,
   };
-  const provided = Object.entries(emailFields).filter(([, v]) => v);
+  const provided = Object.entries(emailFields).filter(([, value]) => value);
   let email: EmailConfig | null = null;
+
   if (provided.length > 0 && provided.length < 3) {
     const missing = Object.entries(emailFields)
-      .filter(([, v]) => !v)
-      .map(([k]) => k);
+      .filter(([, value]) => !value)
+      .map(([key]) => key);
     problems.push(
       `Email notifications are partially configured. Missing: ${missing.join(', ')} ` +
-        '(set all three, or leave all unset to keep notifications pending).',
+        '(set all three, or leave all unset).',
     );
   } else if (provided.length === 3) {
     if (Boolean(e.SMTP_USER) !== Boolean(e.SMTP_PASS)) {
@@ -153,13 +165,36 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
       from: e.CONTACT_FROM_EMAIL!,
     };
   }
+
   if (e.CONTACT_SEND_ACKNOWLEDGEMENT && !email) {
-    problems.push('CONTACT_SEND_ACKNOWLEDGEMENT=true requires the SMTP settings to be configured.');
+    problems.push('CONTACT_SEND_ACKNOWLEDGEMENT=true requires the SMTP settings.');
   }
+
+  const journalFields = [
+    e.JOURNAL_ADMIN_USERNAME,
+    e.JOURNAL_ADMIN_PASSWORD_HASH,
+    e.JOURNAL_SESSION_SECRET,
+  ];
+  const journalConfigured = journalFields.filter(Boolean).length;
+  if (journalConfigured > 0 && journalConfigured < 3) {
+    problems.push(
+      'Private journal is partially configured. Set JOURNAL_ADMIN_USERNAME, ' +
+        'JOURNAL_ADMIN_PASSWORD_HASH and JOURNAL_SESSION_SECRET together, or leave all three unset.',
+    );
+  }
+  if (
+    e.JOURNAL_ADMIN_PASSWORD_HASH &&
+    !/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(e.JOURNAL_ADMIN_PASSWORD_HASH)
+  ) {
+    problems.push(
+      'JOURNAL_ADMIN_PASSWORD_HASH must be generated with scripts/hash-journal-password.mjs.',
+    );
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   const corsOrigins = e.CORS_ORIGINS.split(',')
-    .map((o) => o.trim().replace(/\/$/, ''))
+    .map((origin) => origin.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
   return {
@@ -176,7 +211,10 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
         max: e.CONTACT_RATE_LIMIT_MAX,
         windowMs: e.CONTACT_RATE_LIMIT_WINDOW_MINUTES * 60_000,
       },
-      api: { max: e.API_RATE_LIMIT_MAX, windowMs: e.API_RATE_LIMIT_WINDOW_MINUTES * 60_000 },
+      api: {
+        max: e.API_RATE_LIMIT_MAX,
+        windowMs: e.API_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+      },
       admin: { max: 30, windowMs: 15 * 60_000 },
     },
     email,
@@ -188,6 +226,15 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
     },
     adminApiToken: e.ADMIN_API_TOKEN ?? null,
     siteName: e.SITE_NAME,
+    journal:
+      journalConfigured === 3
+        ? {
+            username: e.JOURNAL_ADMIN_USERNAME!,
+            passwordHash: e.JOURNAL_ADMIN_PASSWORD_HASH!,
+            sessionSecret: e.JOURNAL_SESSION_SECRET!,
+            secureCookie: e.NODE_ENV === 'production',
+          }
+        : null,
   };
 }
 
@@ -198,7 +245,7 @@ export function loadConfig(): AppConfig {
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error(
-        `\n${error.message}\n\nSee server/.env.example and docs/SETUP.md for the required variables.\n`,
+        `\n${error.message}\n\nSee server/.env.example and docs/SETUP.md for required variables.\n`,
       );
       process.exit(1);
     }
