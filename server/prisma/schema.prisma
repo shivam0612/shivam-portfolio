@@ -1,4 +1,4 @@
-// Prisma schema for the portfolio contact system.
+// Prisma schema for the portfolio contact system and private journal.
 // Connection URL is configured in prisma.config.ts (Prisma 7).
 
 generator client {
@@ -19,14 +19,13 @@ enum MessageStatus {
 }
 
 enum NotificationStatus {
-  PENDING // not yet delivered (never attempted, retry scheduled, or email not configured)
-  SENT // owner notification accepted by the SMTP server
-  FAILED // gave up after the maximum number of attempts
+  PENDING
+  SENT
+  FAILED
 }
 
 model ContactMessage {
   id           String  @id @default(uuid()) @db.Uuid
-  /// Public, non-guessable reference shown to the visitor (e.g. SP-7K3QM9-XD4TWA).
   reference    String  @unique @db.VarChar(24)
   name         String  @db.VarChar(100)
   email        String  @db.VarChar(254)
@@ -36,27 +35,41 @@ model ContactMessage {
   message      String  @db.VarChar(5000)
   consent      Boolean
   status       MessageStatus @default(NEW)
-
-  /// SHA-256 over (email, subject, message, 10-minute bucket). Makes double-submits idempotent.
   dedupeKey String @unique @db.VarChar(64)
-
-  // Notification outbox: state of the e-mail to the site owner.
   notificationStatus        NotificationStatus @default(PENDING)
   notificationAttempts      Int                @default(0)
   notificationLastError     String?            @db.VarChar(500)
   notificationLastAttemptAt DateTime?
-  /// Next retry time; also used as a short "lease" while an attempt is in flight.
   notificationNextAttemptAt DateTime?
   notifiedAt                DateTime?
-  /// Set when the optional visitor acknowledgment e-mail was accepted by the SMTP server.
   acknowledgedAt DateTime?
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([notificationStatus, notificationNextAttemptAt])
   @@index([email])
   @@map("contact_messages")
+}
+
+model JournalSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+  @@map("journal_sessions")
+}
+
+model JournalEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String   @db.VarChar(160)
+  content   String   @db.Text
+  category  String   @db.VarChar(64)
+  entryDate DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([entryDate])
+  @@index([category, entryDate])
+  @@map("journal_entries")
 }
