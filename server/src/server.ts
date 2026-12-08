@@ -32,7 +32,7 @@ const notifications = new NotificationService(
   { ...config.notifications, acknowledgeVisitors: config.acknowledgeVisitors },
 );
 
-const app = createApp({ config, logger, repository, notifications });
+const app = createApp({ config, logger, repository, notifications, prisma });
 const server = app.listen(config.port, () => {
   logger.info(
     {
