@@ -135,6 +135,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
   );
 }
 
+// prettier-ignore
 export default function Journal() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
