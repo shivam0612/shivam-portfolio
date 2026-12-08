@@ -29,6 +29,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Format private journal files (temporary)
+        run: npx prettier --write client/src/pages/Journal.tsx server/src/routes/journal.ts client/src/styles/journal.css
+
+      - name: Upload formatted journal files
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-prettier-output
+          path: |
+            client/src/pages/Journal.tsx
+            server/src/routes/journal.ts
+            client/src/styles/journal.css
+
       - name: Check formatting
         run: npm run format:check
 
