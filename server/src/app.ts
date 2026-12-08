@@ -25,7 +25,7 @@ export interface AppDependencies {
   logger: Logger;
   repository: MessageRepository;
   notifications: NotificationService;
-  prisma: PrismaClient;
+  prisma?: PrismaClient;
   now?: () => Date;
 }
 
@@ -99,7 +99,7 @@ export function createApp({
   api.use('/health', createHealthRouter(repository));
 
   // Private journal is disabled unless all owner credentials and the session secret are configured.
-  if (config.journal) {
+  if (config.journal && prisma) {
     api.use('/journal', createJournalRouter({
       prisma,
       config: config.journal,
