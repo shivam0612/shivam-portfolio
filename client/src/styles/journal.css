@@ -497,11 +497,13 @@
   display: flex;
   justify-content: flex-end;
   gap: .6rem;
-  margin-top: 1.5rem @media (max-width: 850px) {
+  margin-top: 1.5rem;
+}
+@media (max-width: 850px) {
     .journal-shell {
       grid-template-columns: 1fr;
-    }
-    .journal-sidebar {
+}
+  .journal-sidebar {
       padding: 1.5rem;
       border-right: 0;
       border-bottom: 1px solid #ffffff14;
@@ -530,7 +532,8 @@
     .journal-main {
       padding: 2rem 1.3rem;
     }
-    @media (max-width: 560px) {
+}
+@media (max-width: 560px) {
       .journal-entry-list {
         grid-template-columns: 1fr;
       }
