@@ -36,6 +36,7 @@ export interface AppConfig {
   notifications: { retryIntervalMs: number; maxAttempts: number; leaseMs: number };
   adminApiToken: string | null;
   siteName: string;
+  journal: { username: string; passwordHash: string; sessionSecret: string; secureCookie: boolean } | null;
 }
 
 export class ConfigError extends Error {
@@ -101,6 +102,9 @@ const envSchema = z.object({
     z.string().min(32, 'must be at least 32 characters').optional(),
   ),
   SITE_NAME: z.preprocess(blank, z.string().default('Shivam Patel Portfolio')),
+  JOURNAL_ADMIN_USERNAME: z.preprocess(blank, z.string().trim().min(1).max(64).optional()),
+  JOURNAL_ADMIN_PASSWORD_HASH: z.preprocess(blank, z.string().optional()),
+  JOURNAL_SESSION_SECRET: z.preprocess(blank, z.string().min(32, 'must be at least 32 characters').optional()),
 });
 
 const emailLike = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -155,6 +159,69 @@ export function parseConfig(raw: NodeJS.ProcessEnv): AppConfig {
   }
   if (e.CONTACT_SEND_ACKNOWLEDGEMENT && !email) {
     problems.push('CONTACT_SEND_ACKNOWLEDGEMENT=true requires the SMTP settings to be configured.');
+  }
+  const journalFields = [e.JOURNAL_ADMIN_USERNAME, e.JOURNAL_ADMIN_PASSWORD_HASH, e.JOURNAL_SESSION_SECRET];
+  const journalConfigured = journalFields.filter(Boolean).length;
+  if (journalConfigured > 0 && journalConfigured < 3) {
+    problems.push('Private journal is partially configured. Set JOURNAL_ADMIN_USERNAME, JOURNAL_ADMIN_PASSWORD_HASH and JOURNAL_SESSION_SECRET together, or leave all three unset.');
+  }
+  if (e.JOURNAL_ADMIN_PASSWORD_HASH && !e.JOURNAL_ADMIN_PASSWORD_HASH.startsWith('scrypt
+
+  const corsOrigins = e.CORS_ORIGINS.split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+  return {
+    env: e.NODE_ENV,
+    port: e.PORT,
+    logLevel: e.LOG_LEVEL,
+    databaseUrl: e.DATABASE_URL,
+    corsOrigins,
+    trustProxy: e.TRUST_PROXY,
+    serveClient: e.SERVE_CLIENT,
+    clientDistDir: path.resolve(serverRoot, e.CLIENT_DIST_DIR),
+    rateLimit: {
+      contact: {
+        max: e.CONTACT_RATE_LIMIT_MAX,
+        windowMs: e.CONTACT_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+      },
+      api: { max: e.API_RATE_LIMIT_MAX, windowMs: e.API_RATE_LIMIT_WINDOW_MINUTES * 60_000 },
+      admin: { max: 30, windowMs: 15 * 60_000 },
+    },
+    email,
+    acknowledgeVisitors: e.CONTACT_SEND_ACKNOWLEDGEMENT,
+    notifications: {
+      retryIntervalMs: e.NOTIFICATION_RETRY_INTERVAL_SECONDS * 1000,
+      maxAttempts: e.NOTIFICATION_MAX_ATTEMPTS,
+      leaseMs: Math.max(60_000, e.SMTP_TIMEOUT_MS * 3),
+    },
+    adminApiToken: e.ADMIN_API_TOKEN ?? null,
+    siteName: e.SITE_NAME,
+    journal: journalConfigured === 3 ? {
+      username: e.JOURNAL_ADMIN_USERNAME!,
+      passwordHash: e.JOURNAL_ADMIN_PASSWORD_HASH!,
+      sessionSecret: e.JOURNAL_SESSION_SECRET!,
+      secureCookie: e.NODE_ENV === 'production',
+    } : null,
+  };
+}
+
+/** Load configuration for the running server; prints a clear setup error and exits on failure. */
+export function loadConfig(): AppConfig {
+  try {
+    return parseConfig(process.env);
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      console.error(
+        `\n${error.message}\n\nSee server/.env.example and docs/SETUP.md for the required variables.\n`,
+      );
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+)) {
+    problems.push('JOURNAL_ADMIN_PASSWORD_HASH must be generated with scripts/hash-journal-password.mjs.');
   }
   if (problems.length > 0) throw new ConfigError(problems);
 
