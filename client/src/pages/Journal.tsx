@@ -168,14 +168,31 @@ export default function Journal() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     api('/auth/session')
-      .then(() => setAuthenticated(true))
-      .catch(() => setAuthenticated(false));
-  }, []);
+      .then(async () => {
+        if (!active) return;
+        setAuthenticated(true);
+        try {
+          await load();
+        } catch (error) {
+          if (active) setStatus(error instanceof Error ? error.message : 'Could not load entries.');
+        }
+      })
+      .catch(() => {
+        if (active) setAuthenticated(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [load]);
 
-  useEffect(() => {
-    if (authenticated) load().catch((error) => setStatus(error.message));
-  }, [authenticated, load]);
+  function handleLogin() {
+    setAuthenticated(true);
+    load().catch((error) =>
+      setStatus(error instanceof Error ? error.message : 'Could not load entries.'),
+    );
+  }
 
   const editing = creating || Boolean(selected);
 
@@ -324,7 +341,7 @@ export default function Journal() {
   if (authenticated === null) {
     return <div className="journal-loading">Opening your private journal…</div>;
   }
-  if (!authenticated) return <Login onLogin={() => setAuthenticated(true)} />;
+  if (!authenticated) return <Login onLogin={handleLogin} />;
 
   return (
     <main className="journal-app">
