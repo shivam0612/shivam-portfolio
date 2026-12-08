@@ -534,29 +534,29 @@
     }
 }
 @media (max-width: 560px) {
-      .journal-entry-list {
-        grid-template-columns: 1fr;
-      }
-      .journal-heading {
-        align-items: start;
-        flex-direction: column;
-      }
-      .journal-topbar {
-        padding: 0 1rem;
-      }
-      .journal-private {
-        display: none;
-      }
-      .journal-editor__meta {
-        grid-template-columns: 1fr;
-      }
-      .journal-writing {
-        min-height: 280px;
-      }
-      .journal-main {
-        padding: 1.5rem 1rem;
-      }
-      .journal-toolbar span {
-        display: none;
-      }
+    .journal-entry-list {
+      grid-template-columns: 1fr;
     }
+    .journal-heading {
+      align-items: start;
+      flex-direction: column;
+    }
+    .journal-topbar {
+      padding: 0 1rem;
+    }
+    .journal-private {
+      display: none;
+    }
+    .journal-editor__meta {
+      grid-template-columns: 1fr;
+    }
+    .journal-writing {
+      min-height: 280px;
+    }
+    .journal-main {
+      padding: 1.5rem 1rem;
+    }
+    .journal-toolbar span {
+      display: none;
+    }
+  }
