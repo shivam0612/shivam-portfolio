@@ -17,12 +17,15 @@ import { corsOriginFor, createOriginGuard, requireAdmin } from './middleware/sec
 import type { MessageRepository } from './repositories/types.js';
 import { ContactService } from './services/contactService.js';
 import type { NotificationService } from './services/notificationService.js';
+import type { PrismaClient } from './db/prisma.js';
+import { createJournalRouter } from './routes/journal.js';
 
 export interface AppDependencies {
   config: AppConfig;
   logger: Logger;
   repository: MessageRepository;
   notifications: NotificationService;
+  prisma: PrismaClient;
   now?: () => Date;
 }
 
@@ -31,6 +34,7 @@ export function createApp({
   logger,
   repository,
   notifications,
+  prisma,
   now,
 }: AppDependencies): Express {
   const app = express();
@@ -78,7 +82,7 @@ export function createApp({
     cors((req, callback) =>
       callback(null, {
         origin: corsOriginFor(config.corsOrigins)(req),
-        methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+        methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
         allowedHeaders: ['Content-Type', 'Authorization'],
         maxAge: 600,
       }),
@@ -93,6 +97,18 @@ export function createApp({
   );
 
   api.use('/health', createHealthRouter(repository));
+
+  // Private journal is disabled unless all owner credentials and the session secret are configured.
+  if (config.journal) {
+    api.use('/journal', createJournalRouter({
+      prisma,
+      config: config.journal,
+      loginLimiter: createLimiter(
+        { max: 5, windowMs: 15 * 60_000 },
+        'Too many sign-in attempts. Please wait 15 minutes before trying again.',
+      ),
+    }));
+  }
 
   const contactService = new ContactService({ repository, notifications, logger, now });
   api.use(
