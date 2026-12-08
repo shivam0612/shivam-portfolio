@@ -1,27 +1,612 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronLeft, LogOut, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  LogOut,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 
-type Entry = { id: string; title: string; content: string; category: string; entryDate: string; updatedAt: string };
-type Meta = { total: number; categories: { name: string; count: number }[]; latest: string | null; suggestedCategories: string[] };
+type Entry = {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  entryDate: string;
+  updatedAt: string;
+};
+type Meta = {
+  total: number;
+  categories: { name: string; count: number }[];
+  latest: string | null;
+  suggestedCategories: string[];
+};
+
 const API = '/api/journal';
-const defaults = ['Daily Thoughts','Personal Memories','Life Experiences','Goals & Dreams','Inspirational Thoughts','Important Letters','Other'];
-async function api<T>(path:string, init?:RequestInit):Promise<T>{const r=await fetch(API+path,{...init,credentials:'same-origin',headers:{Accept:'application/json',...(init?.body?{'Content-Type':'application/json'}:{}),...init?.headers}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.message||'Request failed.');return b as T;}
-const dateText=(d:string)=>new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(d));
-const localInput=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-function Login({done}:{done:()=>void}){const [username,U]=useState(''),[password,P]=useState(''),[error,E]=useState(''),[busy,B]=useState(false);async function submit(e:FormEvent){e.preventDefault();B(true);E('');try{await api('/auth/login',{method:'POST',body:JSON.stringify({username,password})});done();}catch(x){E(x instanceof Error?x.message:'Sign-in failed.');}finally{B(false);}}return <main className="journal-login"><div className="journal-login__card"><span className="journal-mark"><BookOpen size={25}/></span><p className="journal-eyebrow">PRIVATE SPACE</p><h1>Your journal.</h1><p className="journal-muted">A quiet place for thoughts, memories and the moments worth keeping.</p><form onSubmit={submit} className="journal-form"><label>Username<input autoComplete="username" value={username} onChange={e=>U(e.target.value)} required maxLength={64}/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>P(e.target.value)} required maxLength={256}/></label>{error&&<p className="journal-error" role="alert">{error}</p>}<button className="journal-primary" disabled={busy}>{busy?'Signing in…':'Unlock journal'}</button></form><p className="journal-secure"><ShieldCheck size={15}/> Private · Owner access only</p></div></main>;}
-export default function Journal(){const [auth,A]=useState<boolean|null>(null),[entries,S]=useState<Entry[]>([]),[meta,M]=useState<Meta>({total:0,categories:[],latest:null,suggestedCategories:defaults}),[selected,Q]=useState<Entry|null>(null),[creating,C]=useState(false),[title,T]=useState(''),[content,N]=useState(''),[category,G]=useState('Daily Thoughts'),[date,D]=useState(new Date().toISOString().slice(0,16)),[query,Y]=useState(''),[filter,F]=useState(''),[status,H]=useState(''),[saving,V]=useState(false),[savedAt,Z]=useState<string|null>(null),[confirm,X]=useState(false);const timer=useRef<ReturnType<typeof setTimeout>|null>(null),lastSaved=useRef('');
-const load=useCallback(async()=>{const [a,b]=await Promise.all([api<{entries:Entry[]}>('/entries'),api<Meta>('/meta')]);S(a.entries);M(b);},[]);
-useEffect(()=>{api('/auth/session').then(()=>A(true)).catch(()=>A(false));},[]);
-useEffect(()=>{if(auth)load().catch(e=>H(e.message));},[auth,load]);
-const editing=creating||Boolean(selected);
-const save=useCallback(async(quiet=false)=>{if(!title.trim()){if(!quiet)H('Add a title before saving.');return;}if(saving)return;V(true);if(!quiet)H('');const body={title:title.trim(),content,category,entryDate:new Date(date).toISOString()};try{if(selected){const r=await api<{entry:Entry}>('/entries/'+selected.id,{method:'PATCH',body:JSON.stringify(body)});Q(r.entry);}else{const r=await api<{entry:Entry}>('/entries',{method:'POST',body:JSON.stringify(body)});Q(r.entry);C(false);}lastSaved.current=JSON.stringify(body);Z(new Date().toISOString());await load();}catch(e){H(e instanceof Error?e.message:'Could not save entry.');}finally{V(false);}},[title,content,category,date,selected,load,saving]);
-useEffect(()=>{if(!auth||!editing||!title.trim())return;const snapshot=JSON.stringify({title:title.trim(),content,category,entryDate:new Date(date).toISOString()});if(snapshot===lastSaved.current)return;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>{void save(true);},1200);return()=>{if(timer.current)clearTimeout(timer.current);};},[title,content,category,date,auth,editing,save]);
-function newEntry(){lastSaved.current='';Q(null);C(true);T('');N('');G('Daily Thoughts');D(new Date().toISOString().slice(0,16));Z(null);H('');}
-function openEntry(e:Entry){lastSaved.current='';Q(e);C(false);T(e.title);N(e.content);G(e.category);D(localInput(new Date(e.entryDate)));lastSaved.current=JSON.stringify({title:e.title,content:e.content,category:e.category,entryDate:new Date(localInput(new Date(e.entryDate))).toISOString()});Z(e.updatedAt);H('');X(false);}
-async function logout(){try{await api('/auth/logout',{method:'POST'});}finally{A(false);S([]);Q(null);C(false);}}
-async function remove(){if(!selected)return;try{await api('/entries/'+selected.id,{method:'DELETE'});Q(null);C(false);X(false);await load();}catch(e){H(e instanceof Error?e.message:'Could not delete.');}}
-function markdown(before:string,after=''){const el=document.getElementById('journal-content') as HTMLTextAreaElement|null;if(!el)return;const a=el.selectionStart,b=el.selectionEnd,chosen=content.slice(a,b)||'text';N(content.slice(0,a)+before+chosen+after+content.slice(b));requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+before.length,a+before.length+chosen.length);});}
-const visible=entries.filter(e=>(!filter||e.category===filter)&&(!query||(e.title+' '+e.content).toLowerCase().includes(query.toLowerCase())));
-if(auth===null)return <div className="journal-loading">Opening your private journal…</div>;if(!auth)return <Login done={()=>A(true)}/>;
-return <main className="journal-app"><header className="journal-topbar"><a className="journal-brand" href="/"><span className="journal-mark"><BookOpen size={20}/></span><span>Private Journal<small>PERSONAL ARCHIVE</small></span></a><div className="journal-topbar__right"><span className="journal-private"><ShieldCheck size={15}/> PRIVATE</span><button className="journal-logout" onClick={logout}><LogOut size={16}/> Sign out</button></div></header><div className="journal-shell"><aside className="journal-sidebar"><div className="journal-sidebar__intro"><p className="journal-eyebrow">YOUR SPACE</p><h1>Thoughts,<br/>kept safe.</h1><p className="journal-muted">A personal record of where you have been and where you are going.</p></div><button className="journal-primary journal-new" onClick={newEntry}><Plus size={17}/> Write a new entry</button><div className="journal-stat"><span>Entries saved</span><strong>{meta.total}</strong></div><div className="journal-categories"><p className="journal-eyebrow">COLLECTIONS</p><button className={!filter?'is-active':''} onClick={()=>F('')}>All entries <span>{meta.total}</span></button>{[...new Set([...meta.suggestedCategories,...meta.categories.map(c=>c.name)])].map(c=><button key={c} className={filter===c?'is-active':''} onClick={()=>F(c)}>{c}<span>{meta.categories.find(x=>x.name===c)?.count??0}</span></button>)}</div><p className="journal-sidebar__foot">Only you can access this space.</p></aside><section className="journal-main">{!editing?<><div className="journal-heading"><div><p className="journal-eyebrow">THE ARCHIVE</p><h2>Your entries</h2><p className="journal-muted">A timeline of the things you wanted to remember.</p></div><div className="journal-count"><CalendarDays size={17}/>{visible.length} shown</div></div><div className="journal-search"><Search size={18}/><input placeholder="Search your thoughts…" value={query} onChange={e=>Y(e.target.value)}/></div>{status&&<p className="journal-error" role="alert">{status}</p>}{visible.length?<div className="journal-entry-list">{visible.map(e=><button className="journal-entry-card" key={e.id} onClick={()=>openEntry(e)}><div className="journal-entry-card__meta"><span>{e.category}</span><time>{dateText(e.entryDate)}</time></div><h3>{e.title}</h3><p>{e.content.replace(/[#*_>\n]/g,' ').slice(0,190)||'An empty page, waiting for words.'}</p><span className="journal-entry-card__open">Open entry →</span></button>)}</div>:<div className="journal-empty"><BookOpen size={28}/><h3>{query||filter?'No matching entries':'Your story starts here.'}</h3><p>{query||filter?'Try another search or collection.':'Create your first entry. It will be saved privately in your journal.'}</p>{!query&&!filter&&<button className="journal-primary" onClick={newEntry}><Plus size={16}/> Write your first entry</button>}</div>}</>:<><button className="journal-back" onClick={()=>{Q(null);C(false);H('');}}><ChevronLeft size={17}/> Back to archive</button><div className="journal-editor-head"><div><p className="journal-eyebrow">{selected?'EDIT YOUR ENTRY':'A NEW PAGE'}</p><h2>{selected?'Continue your story.':'What is on your mind?'}</h2></div>{selected&&<button className="journal-delete" onClick={()=>X(true)} aria-label="Delete entry"><Trash2 size={17}/></button>}</div><div className="journal-editor"><input className="journal-title-input" placeholder="Give this entry a title…" value={title} onChange={e=>T(e.target.value)} maxLength={160}/><div className="journal-editor__meta"><label>COLLECTION<select value={category} onChange={e=>G(e.target.value)}>{[...new Set([...meta.suggestedCategories,...meta.categories.map(c=>c.name),category])].map(c=><option key={c}>{c}</option>)}</select></label><label>DATE & TIME<input type="datetime-local" value={date} onChange={e=>D(e.target.value)}/></label></div><div className="journal-toolbar"><button onClick={()=>markdown('**','**')}><b>B</b></button><button onClick={()=>markdown('*','*')}><i>I</i></button><button onClick={()=>markdown('## ')}>H</button><button onClick={()=>markdown('\n- ')}>• List</button><button onClick={()=>markdown('\n> ')}>“ Quote</button><span>Markdown supported</span></div><textarea id="journal-content" className="journal-writing" placeholder="Begin wherever you are. Write freely…" value={content} onChange={e=>N(e.target.value)} maxLength={50000}/><div className="journal-editor__footer"><span>{saving?'Saving…':savedAt?'Saved '+new Date(savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Draft · not saved yet'}</span><span>{content.length.toLocaleString()} / 50,000</span></div>{status&&<p className="journal-error" role="alert">{status}</p>}<div className="journal-editor__actions"><button className="journal-secondary" onClick={()=>{Q(null);C(false);}}>Cancel</button><button className="journal-primary" onClick={()=>save(false)} disabled={saving||!title.trim()}><Check size={16}/>{saving?'Saving…':'Save entry'}</button></div><p className="journal-autosave-note">Changes are saved automatically while you write. Wait for the saved indicator before closing this page.</p></div>{confirm&&<div className="journal-confirm"><div><h3>Delete this entry?</h3><p>This permanently removes this journal entry.</p><div><button className="journal-secondary" onClick={()=>X(false)}>Keep entry</button><button className="journal-danger" onClick={remove}>Delete permanently</button></div></div></div>}</>}</section></div></main>;
+const DEFAULT_CATEGORIES = [
+  'Daily Thoughts',
+  'Personal Memories',
+  'Life Experiences',
+  'Goals & Dreams',
+  'Inspirational Thoughts',
+  'Important Letters',
+  'Other',
+];
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(API + path, {
+    ...init,
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message || 'Request failed.');
+  return body as T;
+}
+
+function dateText(value: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
+}
+
+function localDateTime(value: Date): string {
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function Login({ onLogin }: { onLogin: () => void }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      onLogin();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Sign-in failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="journal-login">
+      <div className="journal-login__card">
+        <span className="journal-mark">
+          <BookOpen size={25} />
+        </span>
+        <p className="journal-eyebrow">PRIVATE SPACE</p>
+        <h1>Your journal.</h1>
+        <p className="journal-muted">
+          A quiet place for thoughts, memories and the moments worth keeping.
+        </p>
+        <form onSubmit={submit} className="journal-form">
+          <label>
+            Username
+            <input
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
+              maxLength={64}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              maxLength={256}
+            />
+          </label>
+          {error && (
+            <p className="journal-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="journal-primary" disabled={busy}>
+            {busy ? 'Signing in…' : 'Unlock journal'}
+          </button>
+        </form>
+        <p className="journal-secure">
+          <ShieldCheck size={15} /> Private · Owner access only
+        </p>
+      </div>
+    </main>
+  );
+}
+
+export default function Journal() {
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [meta, setMeta] = useState<Meta>({
+    total: 0,
+    categories: [],
+    latest: null,
+    suggestedCategories: DEFAULT_CATEGORIES,
+  });
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [category, setCategory] = useState('Daily Thoughts');
+  const [entryDate, setEntryDate] = useState(localDateTime(new Date()));
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [status, setStatus] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSaved = useRef('');
+
+  const load = useCallback(async () => {
+    const [list, summary] = await Promise.all([
+      api<{ entries: Entry[] }>('/entries'),
+      api<Meta>('/meta'),
+    ]);
+    setEntries(list.entries);
+    setMeta(summary);
+  }, []);
+
+  useEffect(() => {
+    api('/auth/session')
+      .then(() => setAuthenticated(true))
+      .catch(() => setAuthenticated(false));
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) load().catch((error) => setStatus(error.message));
+  }, [authenticated, load]);
+
+  const editing = creating || Boolean(selected);
+
+  const saveEntry = useCallback(
+    async (quiet = false) => {
+      if (!title.trim()) {
+        if (!quiet) setStatus('Add a title before saving.');
+        return;
+      }
+      if (saving) return;
+
+      setSaving(true);
+      if (!quiet) setStatus('');
+      const payload = {
+        title: title.trim(),
+        content,
+        category,
+        entryDate: new Date(entryDate).toISOString(),
+      };
+
+      try {
+        if (selected) {
+          const result = await api<{ entry: Entry }>('/entries/' + selected.id, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          });
+          setSelected(result.entry);
+        } else {
+          const result = await api<{ entry: Entry }>('/entries', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          setSelected(result.entry);
+          setCreating(false);
+        }
+        lastSaved.current = JSON.stringify(payload);
+        setSavedAt(new Date().toISOString());
+        await load();
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Could not save entry.');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [title, content, category, entryDate, selected, load, saving],
+  );
+
+  useEffect(() => {
+    if (!authenticated || !editing || !title.trim()) return;
+
+    const snapshot = JSON.stringify({
+      title: title.trim(),
+      content,
+      category,
+      entryDate: new Date(entryDate).toISOString(),
+    });
+    if (snapshot === lastSaved.current) return;
+
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      void saveEntry(true);
+    }, 1200);
+
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [title, content, category, entryDate, authenticated, editing, saveEntry]);
+
+  function newEntry() {
+    lastSaved.current = '';
+    setSelected(null);
+    setCreating(true);
+    setTitle('');
+    setContent('');
+    setCategory('Daily Thoughts');
+    setEntryDate(localDateTime(new Date()));
+    setSavedAt(null);
+    setStatus('');
+  }
+
+  function openEntry(entry: Entry) {
+    setSelected(entry);
+    setCreating(false);
+    setTitle(entry.title);
+    setContent(entry.content);
+    setCategory(entry.category);
+    setEntryDate(localDateTime(new Date(entry.entryDate)));
+    lastSaved.current = JSON.stringify({
+      title: entry.title,
+      content: entry.content,
+      category: entry.category,
+      entryDate: new Date(localDateTime(new Date(entry.entryDate))).toISOString(),
+    });
+    setSavedAt(entry.updatedAt);
+    setStatus('');
+    setConfirmDelete(false);
+  }
+
+  async function logout() {
+    try {
+      await api('/auth/logout', { method: 'POST' });
+    } finally {
+      setAuthenticated(false);
+      setEntries([]);
+      setSelected(null);
+      setCreating(false);
+    }
+  }
+
+  async function deleteEntry() {
+    if (!selected) return;
+    try {
+      await api('/entries/' + selected.id, { method: 'DELETE' });
+      setSelected(null);
+      setCreating(false);
+      setConfirmDelete(false);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete entry.');
+    }
+  }
+
+  function insertMarkdown(before: string, after = '') {
+    const field = document.getElementById('journal-content') as HTMLTextAreaElement | null;
+    if (!field) return;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const selectedText = content.slice(start, end) || 'text';
+    setContent(content.slice(0, start) + before + selectedText + after + content.slice(end));
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(start + before.length, start + before.length + selectedText.length);
+    });
+  }
+
+  const visibleEntries = entries.filter(
+    (entry) =>
+      (!filter || entry.category === filter) &&
+      (!query ||
+        (entry.title + ' ' + entry.content).toLowerCase().includes(query.toLowerCase())),
+  );
+  const collections = [
+    ...new Set([...meta.suggestedCategories, ...meta.categories.map((item) => item.name)]),
+  ];
+
+  if (authenticated === null) {
+    return <div className="journal-loading">Opening your private journal…</div>;
+  }
+  if (!authenticated) return <Login onLogin={() => setAuthenticated(true)} />;
+
+  return (
+    <main className="journal-app">
+      <header className="journal-topbar">
+        <a className="journal-brand" href="/">
+          <span className="journal-mark">
+            <BookOpen size={20} />
+          </span>
+          <span>
+            Private Journal
+            <small>PERSONAL ARCHIVE</small>
+          </span>
+        </a>
+        <div className="journal-topbar__right">
+          <span className="journal-private">
+            <ShieldCheck size={15} /> PRIVATE
+          </span>
+          <button className="journal-logout" onClick={logout}>
+            <LogOut size={16} /> Sign out
+          </button>
+        </div>
+      </header>
+
+      <div className="journal-shell">
+        <aside className="journal-sidebar">
+          <div className="journal-sidebar__intro">
+            <p className="journal-eyebrow">YOUR SPACE</p>
+            <h1>
+              Thoughts,
+              <br />
+              kept safe.
+            </h1>
+            <p className="journal-muted">
+              A personal record of where you have been and where you are going.
+            </p>
+          </div>
+          <button className="journal-primary journal-new" onClick={newEntry}>
+            <Plus size={17} /> Write a new entry
+          </button>
+          <div className="journal-stat">
+            <span>Entries saved</span>
+            <strong>{meta.total}</strong>
+          </div>
+          <div className="journal-categories">
+            <p className="journal-eyebrow">COLLECTIONS</p>
+            <button className={!filter ? 'is-active' : ''} onClick={() => setFilter('')}>
+              All entries <span>{meta.total}</span>
+            </button>
+            {collections.map((name) => (
+              <button
+                key={name}
+                className={filter === name ? 'is-active' : ''}
+                onClick={() => setFilter(name)}
+              >
+                {name}
+                <span>{meta.categories.find((item) => item.name === name)?.count ?? 0}</span>
+              </button>
+            ))}
+          </div>
+          <p className="journal-sidebar__foot">Only you can access this space.</p>
+        </aside>
+
+        <section className="journal-main">
+          {!editing ? (
+            <>
+              <div className="journal-heading">
+                <div>
+                  <p className="journal-eyebrow">THE ARCHIVE</p>
+                  <h2>Your entries</h2>
+                  <p className="journal-muted">
+                    A timeline of the things you wanted to remember.
+                  </p>
+                </div>
+                <div className="journal-count">
+                  <CalendarDays size={17} /> {visibleEntries.length} shown
+                </div>
+              </div>
+
+              <div className="journal-search">
+                <Search size={18} />
+                <input
+                  placeholder="Search your thoughts…"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+
+              {status && (
+                <p className="journal-error" role="alert">
+                  {status}
+                </p>
+              )}
+
+              {visibleEntries.length ? (
+                <div className="journal-entry-list">
+                  {visibleEntries.map((entry) => (
+                    <button
+                      className="journal-entry-card"
+                      key={entry.id}
+                      onClick={() => openEntry(entry)}
+                    >
+                      <div className="journal-entry-card__meta">
+                        <span>{entry.category}</span>
+                        <time>{dateText(entry.entryDate)}</time>
+                      </div>
+                      <h3>{entry.title}</h3>
+                      <p>
+                        {entry.content.replace(/[#*_>\n]/g, ' ').slice(0, 190) ||
+                          'An empty page, waiting for words.'}
+                      </p>
+                      <span className="journal-entry-card__open">Open entry →</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="journal-empty">
+                  <BookOpen size={28} />
+                  <h3>
+                    {query || filter ? 'No matching entries' : 'Your story starts here.'}
+                  </h3>
+                  <p>
+                    {query || filter
+                      ? 'Try another search or collection.'
+                      : 'Create your first entry. It will be saved privately in your journal.'}
+                  </p>
+                  {!query && !filter && (
+                    <button className="journal-primary" onClick={newEntry}>
+                      <Plus size={16} /> Write your first entry
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                className="journal-back"
+                onClick={() => {
+                  setSelected(null);
+                  setCreating(false);
+                  setStatus('');
+                }}
+              >
+                <ChevronLeft size={17} /> Back to archive
+              </button>
+
+              <div className="journal-editor-head">
+                <div>
+                  <p className="journal-eyebrow">{selected ? 'EDIT YOUR ENTRY' : 'A NEW PAGE'}</p>
+                  <h2>{selected ? 'Continue your story.' : 'What is on your mind?'}</h2>
+                </div>
+                {selected && (
+                  <button
+                    className="journal-delete"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label="Delete entry"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                )}
+              </div>
+
+              <div className="journal-editor">
+                <input
+                  className="journal-title-input"
+                  placeholder="Give this entry a title…"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  maxLength={160}
+                />
+                <div className="journal-editor__meta">
+                  <label>
+                    COLLECTION
+                    <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                      {[...new Set([...collections, category])].map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    DATE &amp; TIME
+                    <input
+                      type="datetime-local"
+                      value={entryDate}
+                      onChange={(event) => setEntryDate(event.target.value)}
+                    />
+                  </label>
+                </div>
+
+                <div className="journal-toolbar">
+                  <button type="button" onClick={() => insertMarkdown('**', '**')}>
+                    <b>B</b>
+                  </button>
+                  <button type="button" onClick={() => insertMarkdown('*', '*')}>
+                    <i>I</i>
+                  </button>
+                  <button type="button" onClick={() => insertMarkdown('## ')}>
+                    H
+                  </button>
+                  <button type="button" onClick={() => insertMarkdown('\n- ')}>
+                    • List
+                  </button>
+                  <button type="button" onClick={() => insertMarkdown('\n> ')}>
+                    “ Quote
+                  </button>
+                  <span>Markdown supported</span>
+                </div>
+
+                <textarea
+                  id="journal-content"
+                  className="journal-writing"
+                  placeholder="Begin wherever you are. Write freely…"
+                  value={content}
+                  onChange={(event) => setContent(event.target.value)}
+                  maxLength={50000}
+                />
+                <div className="journal-editor__footer">
+                  <span>
+                    {saving
+                      ? 'Saving…'
+                      : savedAt
+                        ? 'Saved ' +
+                          new Date(savedAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Draft · not saved yet'}
+                  </span>
+                  <span>{content.length.toLocaleString()} / 50,000</span>
+                </div>
+
+                {status && (
+                  <p className="journal-error" role="alert">
+                    {status}
+                  </p>
+                )}
+
+                <div className="journal-editor__actions">
+                  <button
+                    className="journal-secondary"
+                    onClick={() => {
+                      setSelected(null);
+                      setCreating(false);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="journal-primary"
+                    onClick={() => saveEntry(false)}
+                    disabled={saving || !title.trim()}
+                  >
+                    <Check size={16} /> {saving ? 'Saving…' : 'Save entry'}
+                  </button>
+                </div>
+                <p className="journal-autosave-note">
+                  Changes are saved automatically while you write. Wait for the saved indicator
+                  before closing this page.
+                </p>
+              </div>
+
+              {confirmDelete && (
+                <div className="journal-confirm">
+                  <div>
+                    <h3>Delete this entry?</h3>
+                    <p>This permanently removes this journal entry.</p>
+                    <div>
+                      <button className="journal-secondary" onClick={() => setConfirmDelete(false)}>
+                        Keep entry
+                      </button>
+                      <button className="journal-danger" onClick={deleteEntry}>
+                        Delete permanently
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </main>
+  );
 }
