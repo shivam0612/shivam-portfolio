@@ -62,7 +62,7 @@ function localDateTime(value: Date): string {
 
 
 function renderInlineMarkdown(text: string) {
-  const parts = text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return parts.map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -75,7 +75,7 @@ function renderInlineMarkdown(text: string) {
 }
 
 function JournalContent({ content }: { content: string }) {
-  const lines = content.replace(/\\r\\n?/g, '\\n').split('\\n');
+  const lines = content.replace(/\r\n?/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let quote: string[] = [];
@@ -83,46 +83,70 @@ function JournalContent({ content }: { content: string }) {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(<p key={blocks.length}>{paragraph.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{renderInlineMarkdown(line)}</React.Fragment>)}</p>);
+      blocks.push(
+        <p key={blocks.length}>
+          {paragraph.map((line, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <br />}
+              {renderInlineMarkdown(line)}
+            </React.Fragment>
+          ))}
+        </p>,
+      );
       paragraph = [];
     }
   };
   const flushQuote = () => {
     if (quote.length) {
       flushParagraph();
-      blocks.push(<blockquote key={blocks.length}>{quote.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{renderInlineMarkdown(line)}</React.Fragment>)}</blockquote>);
+      blocks.push(
+        <blockquote key={blocks.length}>
+          {quote.map((line, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <br />}
+              {renderInlineMarkdown(line)}
+            </React.Fragment>
+          ))}
+        </blockquote>,
+      );
       quote = [];
     }
   };
   const flushList = () => {
     if (list.length) {
       flushParagraph();
-      blocks.push(<ul key={blocks.length}>{list.map((line, i) => <li key={i}>{renderInlineMarkdown(line)}</li>)}</ul>);
+      blocks.push(
+        <ul key={blocks.length}>
+          {list.map((line, i) => <li key={i}>{renderInlineMarkdown(line)}</li>)}
+        </ul>,
+      );
       list = [];
     }
   };
 
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
-    if (/^>\\s?/.test(line)) {
+    if (/^>\s?/.test(line)) {
       flushList();
       flushParagraph();
-      quote.push(line.replace(/^>\\s?/, ''));
-    } else if (/^[-*]\\s+/.test(line)) {
+      quote.push(line.replace(/^>\s?/, ''));
+    } else if (/^[-*]\s+/.test(line)) {
       flushQuote();
       flushParagraph();
-      list.push(line.replace(/^[-*]\\s+/, ''));
-    } else if (/^#{1,3}\\s+/.test(line)) {
+      list.push(line.replace(/^[-*]\s+/, ''));
+    } else if (/^#{1,3}\s+/.test(line)) {
       flushQuote();
       flushList();
       flushParagraph();
       const level = Math.min(line.match(/^#+/)?.[0].length ?? 2, 3);
-      const heading = line.replace(/^#{1,3}\\s+/, '');
-      blocks.push(level === 1
-        ? <h3 key={blocks.length}>{renderInlineMarkdown(heading)}</h3>
-        : level === 2
-          ? <h4 key={blocks.length}>{renderInlineMarkdown(heading)}</h4>
-          : <h5 key={blocks.length}>{renderInlineMarkdown(heading)}</h5>);
+      const heading = line.replace(/^#{1,3}\s+/, '');
+      blocks.push(
+        level === 1
+          ? <h3 key={blocks.length}>{renderInlineMarkdown(heading)}</h3>
+          : level === 2
+            ? <h4 key={blocks.length}>{renderInlineMarkdown(heading)}</h4>
+            : <h5 key={blocks.length}>{renderInlineMarkdown(heading)}</h5>,
+      );
     } else if (!line.trim()) {
       flushQuote();
       flushList();
@@ -136,7 +160,11 @@ function JournalContent({ content }: { content: string }) {
   flushQuote();
   flushList();
   flushParagraph();
-  return <div className="journal-content">{blocks.length ? blocks : <p className="journal-content__empty">This entry has no written content.</p>}</div>;
+  return (
+    <div className="journal-content">
+      {blocks.length ? blocks : <p className="journal-content__empty">This entry has no written content.</p>}
+    </div>
+  );
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
