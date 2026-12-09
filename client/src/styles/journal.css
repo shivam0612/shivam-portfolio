@@ -1579,3 +1579,78 @@
 @media (prefers-reduced-motion: reduce) {
   .journal-floater { animation: none !important; }
 }
+
+
+/* More visible side clusters with slightly quicker, larger floating motion. */
+.journal-floater {
+  opacity: .62;
+  filter: none;
+}
+.journal-floater--blue {
+  width: 38px; height: 38px; left: 5%; top: 24%;
+  background: rgb(66 133 244 / 38%);
+  box-shadow: 0 0 30px rgb(66 133 244 / 20%);
+  animation-duration: 16s;
+}
+.journal-floater--red {
+  width: 29px; height: 29px; right: 5%; top: 19%;
+  border-radius: 9px; background: rgb(234 67 53 / 42%);
+  animation-duration: 18s;
+}
+.journal-floater--yellow {
+  width: 34px; height: 34px; left: 7%; bottom: 16%;
+  border-radius: 10px; background: rgb(251 188 5 / 48%);
+  animation-duration: 19s;
+}
+.journal-floater--green {
+  width: 27px; height: 27px; right: 7%; bottom: 20%;
+  background: rgb(52 168 83 / 44%);
+  animation-duration: 17s;
+}
+.journal-floater--ring {
+  width: 58px; height: 58px; right: 13%; top: 55%;
+  border-width: 3px; border-color: rgb(66 133 244 / 42%);
+  animation-duration: 21s;
+}
+.journal-floater--diamond {
+  width: 30px; height: 30px; left: 13%; top: 58%;
+  border-width: 2px; border-color: rgb(234 67 53 / 44%);
+  animation-duration: 18s;
+}
+.journal-floaters .journal-floater:nth-child(7) {
+  left: 2%; top: 48%; width: 24px; height: 24px;
+  animation-duration: 15s; animation-delay: -7s;
+}
+.journal-floaters .journal-floater:nth-child(8) {
+  right: 2%; top: 43%; width: 42px; height: 42px;
+  animation-duration: 17s; animation-delay: -11s;
+}
+.journal-floaters .journal-floater:nth-child(9) {
+  left: 3%; top: 76%; width: 25px; height: 25px;
+  animation-duration: 16s; animation-delay: -5s;
+}
+.journal-floaters .journal-floater:nth-child(10) {
+  right: 3%; top: 76%; width: 34px; height: 34px;
+  animation-duration: 18s; animation-delay: -9s;
+}
+.journal-floaters .journal-floater:nth-child(11) {
+  right: 17%; top: 8%; width: 44px; height: 44px;
+  animation-duration: 20s; animation-delay: -13s;
+}
+.journal-floaters .journal-floater:nth-child(12) {
+  left: 17%; bottom: 7%; width: 48px; height: 48px;
+  animation-duration: 19s; animation-delay: -4s;
+}
+.journal-floaters .journal-floater:nth-child(13) {
+  left: 1%; top: 9%; width: 31px; height: 31px;
+  animation-duration: 16s; animation-delay: -10s;
+}
+.journal-floaters .journal-floater:nth-child(14) {
+  right: 1%; bottom: 8%; width: 26px; height: 26px;
+  animation-duration: 15s; animation-delay: -6s;
+}
+@media (max-width: 700px) {
+  .journal-floater { opacity: .42; }
+  .journal-floater--diamond,
+  .journal-floater--ring { display: block; }
+}
