@@ -60,6 +60,85 @@ function localDateTime(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+
+function renderInlineMarkdown(text: string) {
+  const parts = text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={index}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function JournalContent({ content }: { content: string }) {
+  const lines = content.replace(/\\r\\n?/g, '\\n').split('\\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let quote: string[] = [];
+  let list: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push(<p key={blocks.length}>{paragraph.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{renderInlineMarkdown(line)}</React.Fragment>)}</p>);
+      paragraph = [];
+    }
+  };
+  const flushQuote = () => {
+    if (quote.length) {
+      flushParagraph();
+      blocks.push(<blockquote key={blocks.length}>{quote.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{renderInlineMarkdown(line)}</React.Fragment>)}</blockquote>);
+      quote = [];
+    }
+  };
+  const flushList = () => {
+    if (list.length) {
+      flushParagraph();
+      blocks.push(<ul key={blocks.length}>{list.map((line, i) => <li key={i}>{renderInlineMarkdown(line)}</li>)}</ul>);
+      list = [];
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (/^>\\s?/.test(line)) {
+      flushList();
+      flushParagraph();
+      quote.push(line.replace(/^>\\s?/, ''));
+    } else if (/^[-*]\\s+/.test(line)) {
+      flushQuote();
+      flushParagraph();
+      list.push(line.replace(/^[-*]\\s+/, ''));
+    } else if (/^#{1,3}\\s+/.test(line)) {
+      flushQuote();
+      flushList();
+      flushParagraph();
+      const level = Math.min(line.match(/^#+/)?.[0].length ?? 2, 3);
+      const heading = line.replace(/^#{1,3}\\s+/, '');
+      blocks.push(level === 1
+        ? <h3 key={blocks.length}>{renderInlineMarkdown(heading)}</h3>
+        : level === 2
+          ? <h4 key={blocks.length}>{renderInlineMarkdown(heading)}</h4>
+          : <h5 key={blocks.length}>{renderInlineMarkdown(heading)}</h5>);
+    } else if (!line.trim()) {
+      flushQuote();
+      flushList();
+      flushParagraph();
+    } else {
+      flushQuote();
+      flushList();
+      paragraph.push(line);
+    }
+  }
+  flushQuote();
+  flushList();
+  flushParagraph();
+  return <div className="journal-content">{blocks.length ? blocks : <p className="journal-content__empty">This entry has no written content.</p>}</div>;
+}
+
 function Login({ onLogin }: { onLogin: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -144,6 +223,7 @@ export default function Journal() {
     suggestedCategories: DEFAULT_CATEGORIES,
   });
   const [selected, setSelected] = useState<Entry | null>(null);
+  const [viewing, setViewing] = useState<Entry | null>(null);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -262,6 +342,7 @@ export default function Journal() {
   }, [title, content, category, entryDate, authenticated, editing, saveEntry]);
 
   function newEntry() {
+    setViewing(null);
     lastSaved.current = '';
     setSelected(null);
     setCreating(true);
@@ -274,6 +355,17 @@ export default function Journal() {
   }
 
   function openEntry(entry: Entry) {
+    setViewing(entry);
+    setSelected(null);
+    setCreating(false);
+    setStatus('');
+    setConfirmDelete(false);
+  }
+
+  function editViewedEntry() {
+    if (!viewing) return;
+    const entry = viewing;
+    setViewing(null);
     setSelected(entry);
     setCreating(false);
     setTitle(entry.title);
@@ -288,7 +380,6 @@ export default function Journal() {
     });
     setSavedAt(entry.updatedAt);
     setStatus('');
-    setConfirmDelete(false);
   }
 
   async function logout() {
@@ -298,6 +389,7 @@ export default function Journal() {
       setAuthenticated(false);
       setEntries([]);
       setSelected(null);
+      setViewing(null);
       setCreating(false);
     }
   }
@@ -405,7 +497,29 @@ export default function Journal() {
         </aside>
 
         <section className="journal-main">
-          {!editing ? (
+          {!editing && viewing ? (
+            <article className="journal-reading">
+              <button className="journal-back" onClick={() => setViewing(null)}>
+                <ChevronLeft size={17} /> Back to Archives
+              </button>
+              <div className="journal-reading__paper">
+                <div className="journal-reading__meta">
+                  <span>{viewing.category}</span>
+                  <time>{dateText(viewing.entryDate)}</time>
+                </div>
+                <h2>{viewing.title}</h2>
+                <JournalContent content={viewing.content} />
+              </div>
+              <div className="journal-reading__actions">
+                <button className="journal-secondary" onClick={() => setViewing(null)}>
+                  <ChevronLeft size={16} /> Back to Archives
+                </button>
+                <button className="journal-primary" onClick={editViewedEntry}>
+                  Edit Entry
+                </button>
+              </div>
+            </article>
+          ) : !editing ? (
             <>
               <div className="journal-heading">
                 <div>
@@ -481,6 +595,7 @@ export default function Journal() {
                 className="journal-back"
                 onClick={() => {
                   setSelected(null);
+                  setViewing(null);
                   setCreating(false);
                   setStatus('');
                 }}
