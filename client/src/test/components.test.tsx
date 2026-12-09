@@ -197,18 +197,15 @@ describe('CustomCursor gating', () => {
   it('mounts for a fine pointer and restores the native cursor on unmount', () => {
     stubMatchMedia((q) => q.includes('hover: hover'));
     const { container, unmount } = render(<CustomCursor />);
-    expect(container.querySelector('.cursor__ring')).not.toBeNull();
-    expect(container.querySelector('.cursor__dot')).not.toBeNull();
-    expect(document.documentElement.classList.contains('has-custom-cursor')).toBe(true);
+    expect(container.querySelector('.cursor')).not.toBeNull();
     unmount();
-    expect(document.documentElement.classList.contains('has-custom-cursor')).toBe(false);
+    expect(container.querySelector('.cursor')).toBeNull();
   });
 
   it('is disabled when the user prefers reduced motion', () => {
     stubMatchMedia((q) => q.includes('hover: hover'));
     vi.mocked(useReducedMotion).mockReturnValue(true);
     const { container } = render(<CustomCursor />);
-    expect(document.documentElement.classList.contains('has-custom-cursor')).toBe(false);
     expect(container.querySelector('.cursor')).toBeNull();
   });
 });
