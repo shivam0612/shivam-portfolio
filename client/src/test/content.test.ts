@@ -143,7 +143,7 @@ describe('project integrity', () => {
       'portfolio-1-0',
     ]);
     expect(completed[0]!.liveUrl).toBe('https://shivampatel.site');
-    expect(completed[1]!.liveUrl).toBeNull();
+    expect(completed[1]!.liveUrl).toBe('https://portfolio-1-0-beta.vercel.app');
     expect(completed[1]!.repoUrl).toBe('https://github.com/shivam0612/Portfolio-1.0');
     expect(completed[1]!.screenshots).toHaveLength(6);
   });

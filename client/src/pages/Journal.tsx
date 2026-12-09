@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -60,7 +68,6 @@ function localDateTime(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-
 function renderInlineMarkdown(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return parts.map((part, index) => {
@@ -86,10 +93,10 @@ function JournalContent({ content }: { content: string }) {
       blocks.push(
         <p key={blocks.length}>
           {paragraph.map((line, i) => (
-            <React.Fragment key={i}>
+            <Fragment key={i}>
               {i > 0 && <br />}
               {renderInlineMarkdown(line)}
-            </React.Fragment>
+            </Fragment>
           ))}
         </p>,
       );
@@ -102,10 +109,10 @@ function JournalContent({ content }: { content: string }) {
       blocks.push(
         <blockquote key={blocks.length}>
           {quote.map((line, i) => (
-            <React.Fragment key={i}>
+            <Fragment key={i}>
               {i > 0 && <br />}
               {renderInlineMarkdown(line)}
-            </React.Fragment>
+            </Fragment>
           ))}
         </blockquote>,
       );
@@ -117,7 +124,9 @@ function JournalContent({ content }: { content: string }) {
       flushParagraph();
       blocks.push(
         <ul key={blocks.length}>
-          {list.map((line, i) => <li key={i}>{renderInlineMarkdown(line)}</li>)}
+          {list.map((line, i) => (
+            <li key={i}>{renderInlineMarkdown(line)}</li>
+          ))}
         </ul>,
       );
       list = [];
@@ -141,11 +150,13 @@ function JournalContent({ content }: { content: string }) {
       const level = Math.min(line.match(/^#+/)?.[0].length ?? 2, 3);
       const heading = line.replace(/^#{1,3}\s+/, '');
       blocks.push(
-        level === 1
-          ? <h3 key={blocks.length}>{renderInlineMarkdown(heading)}</h3>
-          : level === 2
-            ? <h4 key={blocks.length}>{renderInlineMarkdown(heading)}</h4>
-            : <h5 key={blocks.length}>{renderInlineMarkdown(heading)}</h5>,
+        level === 1 ? (
+          <h3 key={blocks.length}>{renderInlineMarkdown(heading)}</h3>
+        ) : level === 2 ? (
+          <h4 key={blocks.length}>{renderInlineMarkdown(heading)}</h4>
+        ) : (
+          <h5 key={blocks.length}>{renderInlineMarkdown(heading)}</h5>
+        ),
       );
     } else if (!line.trim()) {
       flushQuote();
@@ -162,7 +173,11 @@ function JournalContent({ content }: { content: string }) {
   flushParagraph();
   return (
     <div className="journal-content">
-      {blocks.length ? blocks : <p className="journal-content__empty">This entry has no written content.</p>}
+      {blocks.length ? (
+        blocks
+      ) : (
+        <p className="journal-content__empty">This entry has no written content.</p>
+      )}
     </div>
   );
 }

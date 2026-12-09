@@ -34,7 +34,10 @@ export function CustomCursor() {
       sparkle.style.left = `${event.clientX}px`;
       sparkle.style.top = `${event.clientY}px`;
       sparkle.style.setProperty('--sparkle-size', `${10 + (index % 4) * 4}px`);
-      sparkle.style.setProperty('--sparkle-drift', `${(index % 2 ? 1 : -1) * (8 + (index % 3) * 5)}px`);
+      sparkle.style.setProperty(
+        '--sparkle-drift',
+        `${(index % 2 ? 1 : -1) * (8 + (index % 3) * 5)}px`,
+      );
       layer.appendChild(sparkle);
       sparkle.addEventListener('animationend', () => sparkle.remove(), { once: true });
       index += 1;
