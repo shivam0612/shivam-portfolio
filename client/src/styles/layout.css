@@ -457,128 +457,49 @@
   border-color: var(--accent);
 }
 
-/* ---------- colourful glow cursor (native arrow remains visible) ---------- */
+/* ---------- subtle magical sparkle trail (native pointer stays visible) ---------- */
 .cursor {
   position: fixed;
   inset: 0;
   z-index: 9999;
+  overflow: hidden;
   pointer-events: none;
 }
 
-/* Keep the browser's normal arrow visible; only the decorative glow follows behind it. */
-.cursor__dot {
-  display: none;
-}
-
-.cursor__ring {
+.cursor__sparkle {
   position: fixed;
-  left: 0;
-  top: 0;
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  display: grid;
-  place-items: center;
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  font-size: var(--sparkle-size, 14px);
+  line-height: 1;
   opacity: 0;
-  will-change: transform;
-  transition:
-    opacity 0.2s,
-    filter 0.25s var(--ease);
-  filter: drop-shadow(0 0 5px rgba(118, 185, 0, 0.55)) drop-shadow(0 0 12px rgba(0, 212, 255, 0.28));
-}
-.cursor-visible .cursor__ring {
-  opacity: 1;
-}
-.cursor__ring::before,
-.cursor__ring::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.cursor__ring::before {
-  padding: 1.5px;
-  background: conic-gradient(
-    from 35deg,
-    #76b900 0deg,
-    #00d4ff 115deg,
-    #8b5cf6 235deg,
-    #76b900 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  transition:
-    transform 0.3s var(--ease),
-    opacity 0.3s;
-}
-.cursor__ring::after {
-  inset: 5px;
-  background: radial-gradient(
-    circle,
-    rgba(118, 185, 0, 0.12) 0%,
-    rgba(0, 212, 255, 0.06) 45%,
-    transparent 72%
-  );
-  filter: blur(5px);
-  opacity: 0.9;
-}
-.cursor__ring[data-state='link'] {
-  filter: drop-shadow(0 0 7px rgba(118, 185, 0, 0.7)) drop-shadow(0 0 16px rgba(0, 212, 255, 0.4));
-}
-.cursor__ring[data-state='link']::before {
-  transform: scale(1.35);
-}
-.cursor__ring[data-state='button']::before {
-  transform: scale(1.55);
-}
-.cursor__ring[data-state='card']::before {
-  transform: scale(1.9);
-}
-.cursor__ring[data-state='diagram']::before {
-  transform: scale(1.55);
-}
-.cursor__ring[data-state='hidden'] {
-  opacity: 0 !important;
-}
-.cursor__label {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--text);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.cursor__ring[data-state='card'] .cursor__label,
-.cursor__ring[data-state='diagram'] .cursor__label {
-  opacity: 1;
-}
-.cursor__ring.is-pulsing::after {
-  inset: 0;
-  border: 1px solid var(--accent);
-  background: transparent;
-  filter: none;
-  animation: cursor-pulse 0.5s ease-out;
-}
-@keyframes cursor-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  to {
-    transform: scale(2.2);
-    opacity: 0;
-  }
+  transform: translate3d(0, 0, 0) scale(0.35) rotate(-25deg);
+  text-shadow: 0 0 5px currentColor, 0 0 13px currentColor;
+  will-change: transform, opacity;
+  animation: wand-sparkle 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.cursor__sparkle--blue { color: #8ab4f8; }
+.cursor__sparkle--red { color: #f28b82; }
+.cursor__sparkle--yellow { color: #fdd663; }
+.cursor__sparkle--green { color: #81c995; }
+
+@keyframes wand-sparkle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.25) rotate(-25deg);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(0, -3px, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sparkle-drift, 12px), -25px, 0) scale(0.15) rotate(95deg);
+  }
+}
 
 /* ---------- floating Google-colour accents on the dark site ---------- */
 .ambient__floaters {
