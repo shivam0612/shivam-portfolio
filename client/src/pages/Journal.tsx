@@ -208,13 +208,12 @@ function JournalBackgroundObjects() {
 
 // prettier-ignore
 function JournalPuppy() {
-  const [position, setPosition] = useState({ x: 18, y: 68 });
+  const [position, setPosition] = useState({ x: 18, y: 68, direction: 1 });
   const [behaviour, setBehaviour] = useState<'walking' | 'running' | 'resting' | 'sleeping' | 'playing'>('walking');
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [chase, setChase] = useState(false);
   const target = useRef({ x: 18, y: 68 });
-  const direction = useRef(1);
 
   useEffect(() => {
     if (!customElements.get('model-viewer')) {
@@ -252,10 +251,13 @@ function JournalPuppy() {
         const dy = target.current.y - current.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 1.2) return current;
-        direction.current = dx < 0 ? -1 : 1;
         const speed = behaviour === 'running' || behaviour === 'playing' ? 0.42 : 0.2;
         const step = Math.min(speed, distance);
-        return { x: current.x + (dx / distance) * step, y: current.y + (dy / distance) * step };
+        return {
+          x: current.x + (dx / distance) * step,
+          y: current.y + (dy / distance) * step,
+          direction: dx < 0 ? -1 : 1,
+        };
       });
     }, 45);
     return () => {
@@ -289,7 +291,7 @@ function JournalPuppy() {
     <div className="journal-puppy-layer" aria-label="Interactive journal puppy">
       <div
         className={`journal-puppy journal-puppy--${behaviour}`}
-        style={{ left: `${position.x}vw`, top: `${position.y}vh`, '--puppy-direction': direction.current } as React.CSSProperties}
+        style={{ left: `${position.x}vw`, top: `${position.y}vh`, '--puppy-direction': position.direction } as React.CSSProperties}
         onPointerDown={() => {
           setBehaviour('playing');
           target.current = { x: 50 + (Math.random() - 0.5) * 18, y: 58 + (Math.random() - 0.5) * 12 };
