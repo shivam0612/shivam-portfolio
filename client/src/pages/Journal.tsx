@@ -167,6 +167,19 @@ function JournalContent({ content }: { content: string }) {
   );
 }
 
+function JournalBackgroundObjects() {
+  return (
+    <div className="journal-floaters" aria-hidden="true">
+      <span className="journal-floater journal-floater--blue" />
+      <span className="journal-floater journal-floater--red" />
+      <span className="journal-floater journal-floater--yellow" />
+      <span className="journal-floater journal-floater--green" />
+      <span className="journal-floater journal-floater--ring" />
+      <span className="journal-floater journal-floater--diamond" />
+    </div>
+  );
+}
+
 function Login({ onLogin }: { onLogin: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -459,7 +472,7 @@ export default function Journal() {
   ];
 
   if (authenticated === null) {
-    return <div className="journal-loading">Opening your private journal…</div>;
+    return <div className="journal-loading"><JournalBackgroundObjects />Opening your private journal…</div>;
   }
   if (!authenticated) return <Login onLogin={handleLogin} />;
 
