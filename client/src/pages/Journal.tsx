@@ -205,6 +205,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
 
   return (
     <main className="journal-login">
+      <JournalBackgroundObjects />
       <div className="journal-login__card">
         <span className="journal-mark">
           <BookOpen size={25} />
@@ -478,6 +479,7 @@ export default function Journal() {
 
   return (
     <main className="journal-app">
+      <JournalBackgroundObjects />
       <header className="journal-topbar">
         <a className="journal-brand" href="/">
           <span className="journal-mark">
