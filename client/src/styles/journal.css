@@ -599,3 +599,228 @@
     display: none;
   }
 }
+
+
+/* Light journal refresh: soft rainbow atmosphere, white paper surfaces. */
+.journal-loading,
+.journal-login {
+  background:
+    radial-gradient(ellipse at 8% 8%, #ffe2ef 0, transparent 38%),
+    radial-gradient(ellipse at 92% 12%, #dceeff 0, transparent 36%),
+    radial-gradient(ellipse at 80% 90%, #e9e0ff 0, transparent 38%),
+    linear-gradient(135deg, #fffafc, #f7fbff 52%, #fffdf5);
+  color: #303044;
+}
+.journal-login__card {
+  border: 1px solid #ffffff;
+  background: #ffffffed;
+  box-shadow: 0 24px 70px #9c9ab52b;
+}
+.journal-mark {
+  background: linear-gradient(135deg, #ffe4f0, #e4eaff, #e8f8e9);
+  border: 1px solid #e6dff5;
+  color: #7667a7;
+}
+.journal-eyebrow { color: #8271ad; }
+.journal-login h1,
+.journal-sidebar h1 { color: #303044; }
+.journal-muted { color: #77778b; }
+.journal-form label,
+.journal-editor__meta label { color: #5f6077; }
+.journal-form input,
+.journal-editor__meta input,
+.journal-editor__meta select {
+  border: 1px solid #e5e3ef;
+  background: #fff;
+  color: #333348;
+}
+.journal-form input:focus,
+.journal-editor__meta input:focus,
+.journal-editor__meta select:focus,
+.journal-search input:focus {
+  border-color: #b8a6e6;
+  box-shadow: 0 0 0 3px #d9cff633;
+}
+.journal-primary {
+  background: linear-gradient(105deg, #f4c8dd, #d8dafa 52%, #ccebd9);
+  border: 1px solid #e4d9ef;
+  color: #39354f;
+}
+.journal-primary:hover {
+  background: linear-gradient(105deg, #f8d5e5, #e2e2ff 52%, #d9f2e3);
+}
+.journal-secondary {
+  background: #fff;
+  border-color: #e4e1ee;
+  color: #5c5b73;
+}
+.journal-secure { color: #85849a; }
+.journal-error {
+  color: #a34458;
+  background: #fff1f3;
+  border-color: #f4d1d9;
+}
+.journal-app {
+  background:
+    radial-gradient(ellipse at 5% 0%, #ffe9f2 0, transparent 35%),
+    radial-gradient(ellipse at 100% 12%, #e5efff 0, transparent 35%),
+    radial-gradient(ellipse at 90% 100%, #eee8ff 0, transparent 38%),
+    #fbfaff;
+  color: #343348;
+}
+.journal-topbar {
+  border-bottom: 1px solid #ece9f3;
+  background: #ffffffeb;
+  backdrop-filter: blur(14px);
+}
+.journal-brand { color: #343348; }
+.journal-brand small { color: #8d8ba0; }
+.journal-private { color: #8b78b7; }
+.journal-logout { color: #6f6e84; }
+.journal-shell { background: transparent; }
+.journal-sidebar {
+  border-right: 1px solid #ece9f3;
+  background: #ffffff9c;
+}
+.journal-stat { border-color: #ece9f3; color: #77768b; }
+.journal-stat strong { color: #4c4965; }
+.journal-categories button { color: #66657c; }
+.journal-categories button span { color: #9997aa; }
+.journal-categories button:hover,
+.journal-categories button.is-active {
+  background: linear-gradient(100deg, #fff0f6, #f0efff);
+  color: #71639e;
+}
+.journal-sidebar__foot { color: #9694a8; }
+.journal-count { color: #8573b2; }
+.journal-search {
+  border-color: #e9e6f1;
+  background: #ffffffd9;
+  color: #9390a6;
+  box-shadow: 0 8px 28px #aaa4c20d;
+}
+.journal-search input { color: #343348; }
+.journal-entry-card {
+  border-color: #ece8f3;
+  background: #fff;
+  color: #36354b;
+  box-shadow: 0 10px 30px #a9a3bf12;
+}
+.journal-entry-card:hover {
+  border-color: #d5c9ed;
+  box-shadow: 0 15px 34px #a9a3bf24;
+}
+.journal-entry-card__meta { color: #8a79b5; }
+.journal-entry-card__meta time { color: #9290a3; }
+.journal-entry-card p { color: #77768a; }
+.journal-entry-card__open { color: #8573b2; }
+.journal-empty {
+  border-color: #ded8ed;
+  background: #ffffffa8;
+  color: #8877b4;
+}
+.journal-empty h3 { color: #45435c; }
+.journal-empty p { color: #828095; }
+.journal-back { color: #77758d; }
+.journal-delete {
+  border-color: #f0d6dd;
+  background: #fff3f5;
+  color: #bd687c;
+}
+.journal-editor {
+  border-color: #ece8f3;
+  background: #fff;
+  box-shadow: 0 12px 34px #aaa4c214;
+}
+.journal-title-input {
+  border-bottom-color: #eeebf4;
+  color: #343348;
+}
+.journal-title-input::placeholder,
+.journal-writing::placeholder { color: #aaa8b8; }
+.journal-toolbar { border-color: #eeebf4; }
+.journal-toolbar button {
+  border-color: #e9e5f1;
+  background: #fbfaff;
+  color: #66617f;
+}
+.journal-toolbar button:hover { background: #f2edff; }
+.journal-toolbar span { color: #9996aa; }
+.journal-writing { color: #46445b; }
+.journal-editor__footer {
+  border-top-color: #eeebf4;
+  color: #9390a4;
+}
+.journal-autosave-note { color: #9390a4; }
+.journal-confirm { background: #34304466; }
+.journal-confirm > div {
+  border-color: #ece8f3;
+  background: #fff;
+  color: #39374e;
+}
+.journal-confirm p { color: #77758a; }
+
+.journal-reading { max-width: 850px; margin: 0 auto; }
+.journal-reading__paper {
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  border: 1px solid #ece8f3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 18px 48px #aaa4c21a;
+}
+.journal-reading__meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .7rem;
+  color: #8a79b5;
+  font-size: .78rem;
+}
+.journal-reading__meta time { color: #9693a6; }
+.journal-reading__paper > h2 {
+  margin: 1.5rem 0 2rem;
+  color: #38364e;
+  font: 400 clamp(2rem, 5vw, 3.1rem)/1.15 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.journal-content {
+  color: #4e4c62;
+  font: 1.04rem/1.9 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.journal-content p { margin: 0 0 1.15rem; white-space: normal; }
+.journal-content strong { color: #39364f; font-weight: 700; }
+.journal-content em { color: #62547f; }
+.journal-content h3,
+.journal-content h4,
+.journal-content h5 {
+  color: #51466f;
+  font-family: Georgia, serif;
+  line-height: 1.35;
+  margin: 1.6rem 0 .7rem;
+}
+.journal-content h3 { font-size: 1.55rem; }
+.journal-content h4 { font-size: 1.3rem; }
+.journal-content h5 { font-size: 1.12rem; }
+.journal-content blockquote {
+  margin: 1.4rem 0;
+  padding: .8rem 1.2rem;
+  border-left: 4px solid #d7c7ee;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(100deg, #fff2f7, #f5f2ff);
+  color: #68607e;
+  font-style: italic;
+}
+.journal-content ul { margin: .5rem 0 1.2rem; padding-left: 1.5rem; }
+.journal-content li { padding-left: .25rem; margin: .35rem 0; }
+.journal-content__empty { color: #9996a8; font-style: italic; }
+.journal-reading__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+@media (max-width: 560px) {
+  .journal-reading__actions { flex-direction: column-reverse; }
+  .journal-reading__actions button { width: 100%; }
+}
