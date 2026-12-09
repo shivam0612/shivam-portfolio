@@ -945,3 +945,84 @@
     transform: none;
   }
 }
+
+
+/* Stronger ambient backdrop: visible, independently drifting colour forms. */
+.journal-loading,
+.journal-login,
+.journal-app {
+  background: #e9e7ef;
+  overflow: hidden;
+}
+.journal-loading::before,
+.journal-login::before,
+.journal-app::before,
+.journal-loading::after,
+.journal-login::after,
+.journal-app::after {
+  content: "";
+  position: fixed;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+  width: 62vw;
+  height: 62vw;
+  min-width: 420px;
+  min-height: 420px;
+  max-width: 980px;
+  max-height: 980px;
+  border-radius: 48% 52% 63% 37% / 42% 38% 62% 58%;
+  filter: blur(48px);
+  opacity: .58;
+  will-change: transform;
+}
+.journal-loading::before,
+.journal-login::before,
+.journal-app::before {
+  top: -24%;
+  left: -16%;
+  background:
+    radial-gradient(ellipse at 38% 42%, #e9aeca 0%, #e9aeca 24%, transparent 68%),
+    radial-gradient(ellipse at 68% 68%, #b9c9e9 0%, transparent 62%);
+  animation: journal-orb-one 23s ease-in-out infinite alternate;
+}
+.journal-loading::after,
+.journal-login::after,
+.journal-app::after {
+  right: -18%;
+  bottom: -28%;
+  background:
+    radial-gradient(ellipse at 42% 38%, #b7d9cf 0%, #b7d9cf 22%, transparent 66%),
+    radial-gradient(ellipse at 68% 66%, #d2b9e8 0%, transparent 64%);
+  animation: journal-orb-two 29s ease-in-out infinite alternate;
+}
+.journal-login__card,
+.journal-app > *,
+.journal-loading > * {
+  position: relative;
+  z-index: 1;
+}
+.journal-app { isolation: isolate; }
+.journal-topbar { background: rgb(250 249 252 / 86%); }
+.journal-sidebar { background: rgb(239 237 245 / 70%); }
+@keyframes journal-orb-one {
+  0% { transform: translate3d(-3vw, -2vh, 0) rotate(-8deg) scale(.88); }
+  50% { transform: translate3d(13vw, 12vh, 0) rotate(18deg) scale(1.12); }
+  100% { transform: translate3d(4vw, 22vh, 0) rotate(34deg) scale(.98); }
+}
+@keyframes journal-orb-two {
+  0% { transform: translate3d(3vw, 2vh, 0) rotate(12deg) scale(1.05); }
+  50% { transform: translate3d(-15vw, -12vh, 0) rotate(-18deg) scale(.86); }
+  100% { transform: translate3d(-6vw, -22vh, 0) rotate(-32deg) scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-loading::before,
+  .journal-login::before,
+  .journal-app::before,
+  .journal-loading::after,
+  .journal-login::after,
+  .journal-app::after {
+    animation: none;
+    transform: none;
+  }
+}
