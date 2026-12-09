@@ -1267,3 +1267,210 @@
     transform: none;
   }
 }
+
+
+/* Google-inspired theme: clean white surfaces with the four Google colours. */
+.journal-loading,
+.journal-login,
+.journal-app {
+  color: #202124;
+  background: #f8fafd;
+}
+
+.journal-loading::before,
+.journal-login::before,
+.journal-app::before {
+  opacity: .52;
+  background:
+    radial-gradient(circle at 34% 38%, rgb(66 133 244 / 48%) 0 10%, transparent 45%),
+    radial-gradient(circle at 68% 62%, rgb(52 168 83 / 38%) 0 12%, transparent 52%),
+    radial-gradient(circle at 55% 35%, rgb(251 188 5 / 34%) 0 7%, transparent 45%);
+  animation: journal-google-blue-green 25s ease-in-out infinite alternate;
+}
+.journal-loading::after,
+.journal-login::after,
+.journal-app::after {
+  opacity: .48;
+  background:
+    radial-gradient(circle at 42% 38%, rgb(234 67 53 / 38%) 0 11%, transparent 48%),
+    radial-gradient(circle at 68% 64%, rgb(66 133 244 / 38%) 0 9%, transparent 48%),
+    radial-gradient(circle at 30% 72%, rgb(251 188 5 / 34%) 0 8%, transparent 44%);
+  animation: journal-google-red-blue 31s ease-in-out infinite alternate;
+}
+
+.journal-login__card,
+.journal-editor,
+.journal-reading__paper,
+.journal-entry-card,
+.journal-search,
+.journal-confirm > div {
+  background: rgb(255 255 255 / 96%);
+  border-color: #dadce0;
+}
+.journal-login__card {
+  box-shadow: 0 20px 60px rgb(60 64 67 / 13%);
+}
+.journal-mark {
+  color: #4285f4;
+  background: #e8f0fe;
+  border-color: #d2e3fc;
+}
+.journal-eyebrow,
+.journal-private,
+.journal-count,
+.journal-entry-card__meta,
+.journal-entry-card__open,
+.journal-reading__meta {
+  color: #4285f4;
+}
+.journal-login h1,
+.journal-sidebar h1,
+.journal-heading h2,
+.journal-editor-head h2,
+.journal-reading__paper > h2 {
+  color: #202124;
+}
+.journal-muted,
+.journal-entry-card p,
+.journal-empty p,
+.journal-content,
+.journal-reading__meta time {
+  color: #5f6368;
+}
+.journal-form label,
+.journal-editor__meta label { color: #3c4043; }
+.journal-form input,
+.journal-editor__meta input,
+.journal-editor__meta select {
+  color: #202124;
+  background: #fff;
+  border-color: #dadce0;
+}
+.journal-form input:focus,
+.journal-editor__meta input:focus,
+.journal-editor__meta select:focus,
+.journal-search input:focus {
+  border-color: #4285f4;
+  box-shadow: 0 0 0 3px rgb(66 133 244 / 14%);
+}
+.journal-primary {
+  color: #fff;
+  background: #1a73e8;
+  border-color: #1a73e8;
+}
+.journal-primary:hover { background: #1765cc; }
+.journal-secondary {
+  color: #1a73e8;
+  background: #fff;
+  border-color: #dadce0;
+}
+.journal-secondary:hover { background: #f1f3f4; }
+.journal-secure,
+.journal-brand small,
+.journal-sidebar__foot,
+.journal-stat,
+.journal-toolbar span,
+.journal-editor__footer,
+.journal-autosave-note { color: #80868b; }
+.journal-topbar {
+  background: rgb(255 255 255 / 91%);
+  border-bottom-color: #dadce0;
+}
+.journal-brand,
+.journal-login h1 { color: #202124; }
+.journal-logout,
+.journal-back { color: #5f6368; }
+.journal-sidebar {
+  background: rgb(255 255 255 / 72%);
+  border-right-color: #dadce0;
+}
+.journal-stat { border-color: #e8eaed; }
+.journal-stat strong { color: #202124; }
+.journal-categories button { color: #5f6368; }
+.journal-categories button span { color: #80868b; }
+.journal-categories button:hover,
+.journal-categories button.is-active {
+  color: #1a73e8;
+  background: #e8f0fe;
+}
+.journal-search {
+  color: #80868b;
+  box-shadow: 0 4px 16px rgb(60 64 67 / 6%);
+}
+.journal-search input,
+.journal-title-input,
+.journal-writing { color: #202124; }
+.journal-entry-card {
+  color: #202124;
+  box-shadow: 0 4px 16px rgb(60 64 67 / 7%);
+}
+.journal-entry-card:hover {
+  border-color: #a8c7fa;
+  box-shadow: 0 8px 24px rgb(60 64 67 / 12%);
+}
+.journal-entry-card h3,
+.journal-empty h3,
+.journal-content strong { color: #202124; }
+.journal-empty {
+  background: rgb(255 255 255 / 78%);
+  border-color: #dadce0;
+  color: #4285f4;
+}
+.journal-editor,
+.journal-reading__paper {
+  box-shadow: 0 8px 28px rgb(60 64 67 / 8%);
+}
+.journal-title-input { border-bottom-color: #e8eaed; }
+.journal-title-input::placeholder,
+.journal-writing::placeholder { color: #9aa0a6; }
+.journal-toolbar { border-color: #e8eaed; }
+.journal-toolbar button {
+  color: #5f6368;
+  border-color: #dadce0;
+  background: #f8f9fa;
+}
+.journal-toolbar button:hover { background: #e8f0fe; color: #1a73e8; }
+.journal-content em { color: #1a73e8; }
+.journal-content h3,
+.journal-content h4,
+.journal-content h5 { color: #188038; }
+.journal-content blockquote {
+  border-left-color: #4285f4;
+  background: #f1f6fe;
+  color: #3c4043;
+}
+.journal-delete {
+  color: #d93025;
+  border-color: #fce8e6;
+  background: #fef7f6;
+}
+.journal-error {
+  color: #b3261e;
+  background: #fce8e6;
+  border-color: #f5c6c2;
+}
+.journal-confirm { background: rgb(32 33 36 / 42%); }
+.journal-confirm > div { color: #202124; }
+.journal-confirm p { color: #5f6368; }
+
+@keyframes journal-google-blue-green {
+  0% { transform: translate3d(-4vw, -2vh, 0) scale(.9) rotate(-8deg); }
+  50% { transform: translate3d(12vw, 10vh, 0) scale(1.12) rotate(12deg); }
+  100% { transform: translate3d(22vw, 18vh, 0) scale(.98) rotate(24deg); }
+}
+@keyframes journal-google-red-blue {
+  0% { transform: translate3d(4vw, 3vh, 0) scale(1.05) rotate(10deg); }
+  50% { transform: translate3d(-13vw, -12vh, 0) scale(.86) rotate(-12deg); }
+  100% { transform: translate3d(-22vw, -18vh, 0) scale(1.12) rotate(-24deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-loading::before,
+  .journal-login::before,
+  .journal-app::before,
+  .journal-loading::after,
+  .journal-login::after,
+  .journal-app::after {
+    animation: none;
+    transform: none;
+  }
+}
