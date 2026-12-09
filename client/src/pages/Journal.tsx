@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -86,10 +86,10 @@ function JournalContent({ content }: { content: string }) {
       blocks.push(
         <p key={blocks.length}>
           {paragraph.map((line, i) => (
-            <React.Fragment key={i}>
+            <Fragment key={i}>
               {i > 0 && <br />}
               {renderInlineMarkdown(line)}
-            </React.Fragment>
+            </Fragment>
           ))}
         </p>,
       );
@@ -102,10 +102,10 @@ function JournalContent({ content }: { content: string }) {
       blocks.push(
         <blockquote key={blocks.length}>
           {quote.map((line, i) => (
-            <React.Fragment key={i}>
+            <Fragment key={i}>
               {i > 0 && <br />}
               {renderInlineMarkdown(line)}
-            </React.Fragment>
+            </Fragment>
           ))}
         </blockquote>,
       );
