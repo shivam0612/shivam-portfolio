@@ -586,7 +586,7 @@
 .ambient__floater {
   position: absolute;
   display: block;
-  opacity: 0.48;
+  opacity: 0.68;
   will-change: transform;
   pointer-events: none;
 }
