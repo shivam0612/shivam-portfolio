@@ -476,15 +476,25 @@
   line-height: 1;
   opacity: 0;
   transform: translate3d(0, 0, 0) scale(0.35) rotate(-25deg);
-  text-shadow: 0 0 5px currentColor, 0 0 13px currentColor;
+  text-shadow:
+    0 0 5px currentColor,
+    0 0 13px currentColor;
   will-change: transform, opacity;
   animation: wand-sparkle 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.cursor__sparkle--blue { color: #8ab4f8; }
-.cursor__sparkle--red { color: #f28b82; }
-.cursor__sparkle--yellow { color: #fdd663; }
-.cursor__sparkle--green { color: #81c995; }
+.cursor__sparkle--blue {
+  color: #8ab4f8;
+}
+.cursor__sparkle--red {
+  color: #f28b82;
+}
+.cursor__sparkle--yellow {
+  color: #fdd663;
+}
+.cursor__sparkle--green {
+  color: #81c995;
+}
 
 @keyframes wand-sparkle {
   0% {
@@ -581,47 +591,103 @@
   animation: ambient-float-diamond 28s ease-in-out infinite;
 }
 
-.ambient__floater:nth-child(2) { animation-delay: -8s; }
-.ambient__floater:nth-child(3) { animation-delay: -13s; }
-.ambient__floater:nth-child(4) { animation-delay: -5s; }
-.ambient__floater:nth-child(5) { animation-delay: -16s; }
-.ambient__floater:nth-child(6) { animation-delay: -11s; }
-.ambient__floater:nth-child(7) { animation-delay: -19s; }
-.ambient__floater:nth-child(8) { animation-delay: -6s; }
-.ambient__floater:nth-child(9) { animation-delay: -14s; }
-.ambient__floater:nth-child(10) { animation-delay: -21s; }
-.ambient__floater:nth-child(11) { animation-delay: -9s; }
-.ambient__floater:nth-child(12) { animation-delay: -17s; }
+.ambient__floater:nth-child(2) {
+  animation-delay: -8s;
+}
+.ambient__floater:nth-child(3) {
+  animation-delay: -13s;
+}
+.ambient__floater:nth-child(4) {
+  animation-delay: -5s;
+}
+.ambient__floater:nth-child(5) {
+  animation-delay: -16s;
+}
+.ambient__floater:nth-child(6) {
+  animation-delay: -11s;
+}
+.ambient__floater:nth-child(7) {
+  animation-delay: -19s;
+}
+.ambient__floater:nth-child(8) {
+  animation-delay: -6s;
+}
+.ambient__floater:nth-child(9) {
+  animation-delay: -14s;
+}
+.ambient__floater:nth-child(10) {
+  animation-delay: -21s;
+}
+.ambient__floater:nth-child(11) {
+  animation-delay: -9s;
+}
+.ambient__floater:nth-child(12) {
+  animation-delay: -17s;
+}
 
 @keyframes ambient-float-blue {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(34px, -48px, 0); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(34px, -48px, 0);
+  }
 }
 @keyframes ambient-float-red {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
-  50% { transform: translate3d(-38px, 58px, 0) rotate(95deg); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  50% {
+    transform: translate3d(-38px, 58px, 0) rotate(95deg);
+  }
 }
 @keyframes ambient-float-yellow {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
-  50% { transform: translate3d(46px, -34px, 0) rotate(70deg); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  50% {
+    transform: translate3d(46px, -34px, 0) rotate(70deg);
+  }
 }
 @keyframes ambient-float-green {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-42px, -50px, 0); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-42px, -50px, 0);
+  }
 }
 @keyframes ambient-float-ring {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(.9); }
-  50% { transform: translate3d(-28px, 42px, 0) scale(1.12); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    transform: translate3d(-28px, 42px, 0) scale(1.12);
+  }
 }
 @keyframes ambient-float-diamond {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(45deg); }
-  50% { transform: translate3d(28px, 48px, 0) rotate(135deg); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(45deg);
+  }
+  50% {
+    transform: translate3d(28px, 48px, 0) rotate(135deg);
+  }
 }
 
 @media (max-width: 700px) {
-  .ambient__floater { opacity: 0.32; }
+  .ambient__floater {
+    opacity: 0.32;
+  }
   .ambient__floater--ring,
-  .ambient__floater--diamond { transform: scale(.8); }
+  .ambient__floater--diamond {
+    transform: scale(0.8);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ambient__floater,
@@ -631,11 +697,40 @@
   }
 }
 
-
 /* Keep repeated shapes distributed around both edges instead of overlapping. */
-.ambient__floater:nth-child(7) { left: 2%; top: 46%; width: 22px; height: 22px; }
-.ambient__floater:nth-child(8) { right: 2%; top: 42%; width: 39px; height: 39px; }
-.ambient__floater:nth-child(9) { left: 3%; top: 76%; width: 25px; height: 25px; }
-.ambient__floater:nth-child(10) { right: 3%; top: 75%; width: 31px; height: 31px; }
-.ambient__floater:nth-child(11) { right: 17%; top: 7%; width: 42px; height: 42px; }
-.ambient__floater:nth-child(12) { left: 17%; bottom: 7%; width: 46px; height: 46px; }
+.ambient__floater:nth-child(7) {
+  left: 2%;
+  top: 46%;
+  width: 22px;
+  height: 22px;
+}
+.ambient__floater:nth-child(8) {
+  right: 2%;
+  top: 42%;
+  width: 39px;
+  height: 39px;
+}
+.ambient__floater:nth-child(9) {
+  left: 3%;
+  top: 76%;
+  width: 25px;
+  height: 25px;
+}
+.ambient__floater:nth-child(10) {
+  right: 3%;
+  top: 75%;
+  width: 31px;
+  height: 31px;
+}
+.ambient__floater:nth-child(11) {
+  right: 17%;
+  top: 7%;
+  width: 42px;
+  height: 42px;
+}
+.ambient__floater:nth-child(12) {
+  left: 17%;
+  bottom: 7%;
+  width: 46px;
+  height: 46px;
+}
