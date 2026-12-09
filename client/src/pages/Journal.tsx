@@ -206,14 +206,22 @@ function JournalBackgroundObjects() {
   );
 }
 
-// prettier-ignore
-function JournalPuppy() {
+type ModelViewerElement = HTMLElement & {
+  availableAnimations?: string[];
+  animationName?: string | null;
+  currentTime?: number;
+  play?: () => void;
+  pause?: () => void;
+};
+
+function JournalBird() {
   const [position, setPosition] = useState({ x: 18, y: 68, direction: 1 });
-  const [behaviour, setBehaviour] = useState<'walking' | 'running' | 'resting' | 'sleeping' | 'playing'>('walking');
+  const [behaviour, setBehaviour] = useState<'walking' | 'flying' | 'resting' | 'pecking'>('walking');
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [chase, setChase] = useState(false);
   const target = useRef({ x: 18, y: 68 });
+  const modelRef = useRef<ModelViewerElement | null>(null);
 
   useEffect(() => {
     if (!customElements.get('model-viewer')) {
@@ -228,30 +236,72 @@ function JournalPuppy() {
     }
   }, []);
 
+  const playBehaviour = useCallback(() => {
+    const model = modelRef.current;
+    if (!model) return;
+    if (paused || hidden) {
+      model.pause?.();
+      return;
+    }
+
+    const animations = model.availableAnimations ?? [];
+    const patterns: Record<typeof behaviour, RegExp> = {
+      walking: /walk/i,
+      flying: /fly|flight/i,
+      resting: /idle|rest|stand/i,
+      pecking: /peck/i,
+    };
+    const selected = animations.find((name) => patterns[behaviour].test(name))
+      ?? animations.find((name) => /idle|walk/i.test(name))
+      ?? animations[0];
+
+    if (selected) {
+      model.animationName = selected;
+      model.currentTime = 0;
+      model.play?.();
+    }
+  }, [behaviour, hidden, paused]);
+
+  useEffect(() => {
+    const model = modelRef.current;
+    if (!model) return;
+    model.addEventListener('load', playBehaviour);
+    if (model.availableAnimations?.length) playBehaviour();
+    return () => model.removeEventListener('load', playBehaviour);
+  }, [playBehaviour]);
+
+  useEffect(() => {
+    if (paused || hidden) {
+      modelRef.current?.pause?.();
+      return;
+    }
+    playBehaviour();
+  }, [paused, hidden, playBehaviour]);
+
   useEffect(() => {
     if (paused || hidden) return;
     let nextBehaviour: ReturnType<typeof setTimeout>;
     const chooseNext = () => {
       const roll = Math.random();
-      const next = roll < 0.58 ? 'walking' : roll < 0.76 ? 'running' : roll < 0.91 ? 'resting' : 'sleeping';
+      const next = roll < 0.62 ? 'walking' : roll < 0.77 ? 'pecking' : roll < 0.9 ? 'flying' : 'resting';
       setBehaviour(next);
-      if (!chase && (next === 'walking' || next === 'running')) {
+      if (!chase && next !== 'resting') {
         target.current = {
-          x: 5 + Math.random() * 84,
-          y: 16 + Math.random() * 70,
+          x: 7 + Math.random() * 82,
+          y: 18 + Math.random() * 66,
         };
       }
-      nextBehaviour = setTimeout(chooseNext, 4500 + Math.random() * 7500);
+      nextBehaviour = setTimeout(chooseNext, 4200 + Math.random() * 6800);
     };
-    nextBehaviour = setTimeout(chooseNext, 3200);
+    nextBehaviour = setTimeout(chooseNext, 2800);
     const movement = window.setInterval(() => {
-      if (behaviour === 'resting' || behaviour === 'sleeping') return;
+      if (behaviour === 'resting') return;
       setPosition((current) => {
         const dx = target.current.x - current.x;
         const dy = target.current.y - current.y;
         const distance = Math.hypot(dx, dy);
-        if (distance < 1.2) return current;
-        const speed = behaviour === 'running' || behaviour === 'playing' ? 0.42 : 0.2;
+        if (distance < 1.1) return current;
+        const speed = behaviour === 'flying' ? 0.48 : 0.19;
         const step = Math.min(speed, distance);
         return {
           x: current.x + (dx / distance) * step,
@@ -273,7 +323,7 @@ function JournalPuppy() {
         x: Math.min(91, Math.max(5, (event.clientX / window.innerWidth) * 100)),
         y: Math.min(84, Math.max(12, (event.clientY / window.innerHeight) * 100)),
       };
-      setBehaviour('playing');
+      setBehaviour('flying');
     };
     window.addEventListener('pointermove', follow);
     return () => window.removeEventListener('pointermove', follow);
@@ -281,48 +331,54 @@ function JournalPuppy() {
 
   if (hidden) {
     return (
-      <button className="journal-puppy__restore" onClick={() => setHidden(false)} aria-label="Show journal puppy">
-        🐾
+      <button className="journal-bird__restore" onClick={() => setHidden(false)} aria-label="Show journal bird">
+        🪶
       </button>
     );
   }
 
   return (
-    <div className="journal-puppy-layer" aria-label="Interactive journal puppy">
+    <div className="journal-bird-layer" aria-label="Interactive 3D rock ptarmigan companion">
       <div
-        className={`journal-puppy journal-puppy--${behaviour}`}
-        style={{ left: `${position.x}vw`, top: `${position.y}vh`, '--puppy-direction': position.direction } as React.CSSProperties}
+        className={`journal-bird journal-bird--${behaviour}`}
+        style={{ left: `${position.x}vw`, top: `${position.y}vh`, '--bird-direction': position.direction } as React.CSSProperties}
         onPointerDown={() => {
-          setBehaviour('playing');
+          setBehaviour('pecking');
           target.current = { x: 50 + (Math.random() - 0.5) * 18, y: 58 + (Math.random() - 0.5) * 12 };
         }}
       >
         {createElement('model-viewer', {
-          src: 'https://cdn.3dassets.dev/assets/28137/v1/model.glb',
-          alt: 'A realistic golden retriever puppy',
-          'camera-orbit': '0deg 72deg 2.3m',
+          ref: modelRef,
+          src: '/models/rock-ptarmigan.glb',
+          alt: 'Animated 3D white rock ptarmigan with a red eye comb and feathered feet',
+          'camera-orbit': '0deg 72deg 1.25m',
           'camera-target': '0m 0.12m 0m',
-          'field-of-view': '30deg',
+          'field-of-view': '28deg',
           'interaction-prompt': 'none',
-          'shadow-intensity': '0.65',
+          'shadow-intensity': '0.55',
           exposure: '1.05',
           'disable-zoom': true,
+          'disable-pan': true,
           'touch-action': 'pan-y',
           loading: 'eager',
+          autoplay: true,
         })}
-        <span className="journal-puppy__thought" aria-live="polite">
-          {behaviour === 'sleeping' ? 'Zzz…' : behaviour === 'playing' ? 'Woof!' : behaviour === 'resting' ? 'Taking a break' : ''}
+        <span className="journal-bird__thought" aria-live="polite">
+          {behaviour === 'flying' ? 'Taking a little flight' : behaviour === 'pecking' ? 'Peck, peck!' : behaviour === 'resting' ? 'Resting quietly' : ''}
         </span>
       </div>
-      <div className="journal-puppy__controls">
-        <span className="journal-puppy__label">Journal buddy</span>
-        <button onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Resume puppy' : 'Pause puppy'}>
+      <div className="journal-bird__controls">
+        <span className="journal-bird__label">Rock ptarmigan</span>
+        <button onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Resume bird' : 'Pause bird'}>
           {paused ? '▶' : 'Ⅱ'}
         </button>
-        <button className={chase ? 'is-active' : ''} onClick={() => setChase((value) => !value)} aria-label="Toggle puppy follows cursor">
+        <button className={chase ? 'is-active' : ''} onClick={() => setChase((value) => !value)} aria-label="Toggle bird follows cursor">
           ◎
         </button>
-        <button onClick={() => setHidden(true)} aria-label="Hide puppy">×</button>
+        <button onClick={() => setHidden(true)} aria-label="Hide bird">×</button>
+        <a href="https://vinish.dev/free-3d-models/arctic-animals" target="_blank" rel="noreferrer" className="journal-bird__credit">
+          3D model by vinish.dev · CC BY 4.0
+        </a>
       </div>
     </div>
   );
@@ -354,6 +410,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
   return (
     <main className="journal-login">
       <JournalBackgroundObjects />
+      <JournalBird />
       <div className="journal-login__card">
         <span className="journal-mark">
           <BookOpen size={25} />
@@ -624,7 +681,7 @@ export default function Journal() {
     return (
       <div className="journal-loading">
         <JournalBackgroundObjects />
-        <JournalPuppy />
+        <JournalBird />
         Opening your private journal…
       </div>
     );
