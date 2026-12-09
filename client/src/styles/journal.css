@@ -1656,15 +1656,15 @@
 }
 
 
-/* Use the same Google blue as the Unlock Journal button for login input text. */
+/* Restore white text in the journal login fields. */
 .journal-login .journal-form input {
-  color: #1a73e8;
-  -webkit-text-fill-color: #1a73e8;
-  caret-color: #1a73e8;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
 }
 .journal-login .journal-form input:-webkit-autofill,
 .journal-login .journal-form input:-webkit-autofill:hover,
 .journal-login .journal-form input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #1a73e8;
-  caret-color: #1a73e8;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
 }
