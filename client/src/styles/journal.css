@@ -4,7 +4,12 @@
   display: grid;
   place-items: center;
   padding: 2rem;
-  background: radial-gradient(ellipse at 50% 15%, #25301e, #10140f 42%, #090c09);
+  background: radial-gradient(
+    ellipse at 50% 15%,
+    #25301e,
+    #10140f 42%,
+    #090c09
+  );
   color: #f1eee5;
 }
 .journal-login__card {
@@ -937,7 +942,7 @@
 .journal-loading::before,
 .journal-login::before,
 .journal-app::before {
-  content: '';
+  content: "";
   position: fixed;
   z-index: 0;
   inset: -22%;
@@ -1057,7 +1062,7 @@
 .journal-loading::after,
 .journal-login::after,
 .journal-app::after {
-  content: '';
+  content: "";
   position: fixed;
   display: block;
   pointer-events: none;
@@ -1079,7 +1084,12 @@
   top: -24%;
   left: -16%;
   background:
-    radial-gradient(ellipse at 38% 42%, #e9aeca 0%, #e9aeca 24%, transparent 68%),
+    radial-gradient(
+      ellipse at 38% 42%,
+      #e9aeca 0%,
+      #e9aeca 24%,
+      transparent 68%
+    ),
     radial-gradient(ellipse at 68% 68%, #b9c9e9 0%, transparent 62%);
   animation: journal-orb-one 23s ease-in-out infinite alternate;
 }
@@ -1089,7 +1099,12 @@
   right: -18%;
   bottom: -28%;
   background:
-    radial-gradient(ellipse at 42% 38%, #b7d9cf 0%, #b7d9cf 22%, transparent 66%),
+    radial-gradient(
+      ellipse at 42% 38%,
+      #b7d9cf 0%,
+      #b7d9cf 22%,
+      transparent 66%
+    ),
     radial-gradient(ellipse at 68% 66%, #d2b9e8 0%, transparent 64%);
   animation: journal-orb-two 29s ease-in-out infinite alternate;
 }
@@ -1162,7 +1177,7 @@
 .journal-loading::after,
 .journal-login::after,
 .journal-app::after {
-  content: '';
+  content: "";
   position: fixed;
   z-index: 0;
   display: block;
@@ -1182,9 +1197,21 @@
   left: -22%;
   opacity: 0.78;
   background:
-    radial-gradient(circle at 34% 38%, rgb(155 190 164 / 78%) 0 10%, transparent 44%),
-    radial-gradient(circle at 68% 62%, rgb(185 203 190 / 76%) 0 12%, transparent 52%),
-    radial-gradient(circle at 55% 35%, rgb(220 207 178 / 62%) 0 7%, transparent 45%);
+    radial-gradient(
+      circle at 34% 38%,
+      rgb(155 190 164 / 78%) 0 10%,
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 68% 62%,
+      rgb(185 203 190 / 76%) 0 12%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 55% 35%,
+      rgb(220 207 178 / 62%) 0 7%,
+      transparent 45%
+    );
   animation: journal-sage-current 26s ease-in-out infinite alternate;
 }
 .journal-loading::after,
@@ -1194,9 +1221,21 @@
   bottom: -34%;
   opacity: 0.72;
   background:
-    radial-gradient(circle at 42% 38%, rgb(164 185 204 / 74%) 0 11%, transparent 48%),
-    radial-gradient(circle at 68% 64%, rgb(205 190 169 / 72%) 0 9%, transparent 48%),
-    radial-gradient(circle at 30% 72%, rgb(190 211 194 / 66%) 0 8%, transparent 44%);
+    radial-gradient(
+      circle at 42% 38%,
+      rgb(164 185 204 / 74%) 0 11%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 68% 64%,
+      rgb(205 190 169 / 72%) 0 9%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 30% 72%,
+      rgb(190 211 194 / 66%) 0 8%,
+      transparent 44%
+    );
   animation: journal-evening-current 32s ease-in-out infinite alternate;
 }
 .journal-login__card,
@@ -1476,9 +1515,21 @@
 .journal-app::before {
   opacity: 0.52;
   background:
-    radial-gradient(circle at 34% 38%, rgb(66 133 244 / 48%) 0 10%, transparent 45%),
-    radial-gradient(circle at 68% 62%, rgb(52 168 83 / 38%) 0 12%, transparent 52%),
-    radial-gradient(circle at 55% 35%, rgb(251 188 5 / 34%) 0 7%, transparent 45%);
+    radial-gradient(
+      circle at 34% 38%,
+      rgb(66 133 244 / 48%) 0 10%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 68% 62%,
+      rgb(52 168 83 / 38%) 0 12%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 55% 35%,
+      rgb(251 188 5 / 34%) 0 7%,
+      transparent 45%
+    );
   animation: journal-google-blue-green 25s ease-in-out infinite alternate;
 }
 .journal-loading::after,
@@ -1486,9 +1537,21 @@
 .journal-app::after {
   opacity: 0.48;
   background:
-    radial-gradient(circle at 42% 38%, rgb(234 67 53 / 38%) 0 11%, transparent 48%),
-    radial-gradient(circle at 68% 64%, rgb(66 133 244 / 38%) 0 9%, transparent 48%),
-    radial-gradient(circle at 30% 72%, rgb(251 188 5 / 34%) 0 8%, transparent 44%);
+    radial-gradient(
+      circle at 42% 38%,
+      rgb(234 67 53 / 38%) 0 11%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 68% 64%,
+      rgb(66 133 244 / 38%) 0 9%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 30% 72%,
+      rgb(251 188 5 / 34%) 0 8%,
+      transparent 44%
+    );
   animation: journal-google-red-blue 31s ease-in-out infinite alternate;
 }
 
@@ -2009,7 +2072,6 @@
   caret-color: #fff;
 }
 
-
 /* Interactive 3D journal companion. The outer layer never blocks journal controls. */
 .journal-puppy-layer {
   position: fixed;
@@ -2027,7 +2089,9 @@
   pointer-events: auto;
   cursor: grab;
   touch-action: pan-y;
-  transition: left 1.8s linear, top 1.8s linear;
+  transition:
+    left 1.8s linear,
+    top 1.8s linear;
   filter: drop-shadow(0 12px 9px rgb(32 33 36 / 17%));
 }
 
