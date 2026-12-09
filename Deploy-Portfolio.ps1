@@ -733,7 +733,19 @@ PY
 
 docker compose config --quiet
 docker compose pull app
+
+echo "===== START UPDATED APPLICATION CONTAINER ====="
 docker compose up -d --no-deps app
+
+echo "===== APPLY PENDING DATABASE MIGRATIONS ====="
+
+docker compose exec -T app sh -lc '
+  cd /app/server &&
+  npx prisma migrate deploy &&
+  npx prisma migrate status
+'
+
+echo "DATABASE_MIGRATIONS_SUCCESS"
 
 for n in $(seq 1 30); do
   STATUS="$(docker inspect shivam-portfolio-app --format '{{.State.Health.Status}}' 2>/dev/null || true)"
