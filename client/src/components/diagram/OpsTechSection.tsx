@@ -1,13 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Lightbulb } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { opsTechFlow } from '../../data/flow';
 import { Reveal } from '../animations/Reveal';
 import { SectionHeading } from '../common/SectionHeading';
 import { FlowDiagram } from './FlowDiagram';
 
-/** Signature section: select a node to read what it does, why it matters, and what is real vs. illustrative. */
+/** Signature section: select a node to read what it does, why it matters, and how it connects to experience. */
 export function OpsTechSection() {
   const [selectedId, setSelectedId] = useState(opsTechFlow[1]!.id);
   const panelId = useId();
@@ -86,19 +85,6 @@ export function OpsTechSection() {
                     ))}
                   </ul>
                   {node.experienceNote && <p className="evidence__note">{node.experienceNote}</p>}
-                </div>
-
-                <div className="evidence evidence--idea">
-                  <p className="evidence__tag">
-                    <Lightbulb size={14} aria-hidden="true" /> Illustrative idea, not something I
-                    have implemented
-                  </p>
-                  <p>{node.illustrative}</p>
-                  {node.conceptLink && (
-                    <Link to={node.conceptLink.to} className="text-link" data-cursor="link">
-                      {node.conceptLink.label}
-                    </Link>
-                  )}
                 </div>
               </motion.div>
             </AnimatePresence>

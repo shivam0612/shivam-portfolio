@@ -38,6 +38,10 @@ export default function Projects() {
                 <dd>{text}</dd>
               </div>
             ))}
+            <div>
+              <dt className="legend__more-title">More projects</dt>
+              <dd>Additional GitHub projects are being refined with improved documentation and screenshots.</dd>
+            </div>
           </dl>
           <Stagger className="project-grid project-grid--two">
             {projects.map((p) => (

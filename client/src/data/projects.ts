@@ -201,7 +201,7 @@ export const projects: Project[] = [
       ],
     },
     implementationStatus:
-      'Completed personal project (version 1.0) with the source code on GitHub. It is not hosted yet, so the Live Demo button is disabled. A free hosting link will be added later. The screenshots show the running application.',
+      'Completed personal project (version 1.0), hosted on Vercel and available through the Live Demo link. The source code is also available on GitHub.',
     screenshots: [
       {
         src: '/images/projects/portfolio-1-0/home.webp',
@@ -230,11 +230,9 @@ export const projects: Project[] = [
     ],
     limitations: [
       'This is an earlier version of my portfolio. Its experience and skills content has since been updated on my current portfolio.',
-      'It is not hosted yet, so there is no live demo.',
       'The contact form depends on a third-party service (EmailJS) and its account configuration.',
     ],
     futureImprovements: [
-      'Host it on a free platform and add the live link.',
       'Update the content to match my current experience and skills.',
       'Review the animations for visitors who prefer reduced motion.',
     ],
@@ -243,7 +241,7 @@ export const projects: Project[] = [
       alt: 'Home page of Portfolio 1.0 with the headline “Building bridges between Code and Clouds”',
     },
     repoUrl: 'https://github.com/shivam0612/Portfolio-1.0',
-    liveUrl: null,
+    liveUrl: 'https://portfolio-1-0-beta.vercel.app',
   },
   {
     slug: 'operations-workflow-visualizer',
