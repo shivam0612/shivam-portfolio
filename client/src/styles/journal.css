@@ -2055,7 +2055,6 @@
 
 /* prettier-ignore */
 .journal-puppy--running model-viewer,
-/* prettier-ignore */
 .journal-puppy--playing model-viewer {
   animation: journal-puppy-run 0.2s ease-in-out infinite alternate;
 }
@@ -2110,7 +2109,6 @@
 
 /* prettier-ignore */
 .journal-puppy__controls button,
-/* prettier-ignore */
 .journal-puppy__restore {
   width: 28px;
   height: 28px;
@@ -2124,7 +2122,6 @@
 
 /* prettier-ignore */
 .journal-puppy__controls button:hover,
-/* prettier-ignore */
 .journal-puppy__controls button.is-active {
   background: #e8f0fe;
   color: #1a73e8;
@@ -2143,6 +2140,7 @@
   pointer-events: auto;
 }
 
+/* prettier-ignore */
 @keyframes journal-puppy-step {
   from {
     transform: translateY(-1px);
@@ -2152,6 +2150,7 @@
   }
 }
 
+/* prettier-ignore */
 @keyframes journal-puppy-run {
   from {
     transform: translateY(-3px) rotate(-2deg);
@@ -2161,6 +2160,7 @@
   }
 }
 
+/* prettier-ignore */
 @keyframes journal-puppy-rest {
   0%,
   100% {
@@ -2171,6 +2171,7 @@
   }
 }
 
+/* prettier-ignore */
 @keyframes journal-puppy-sleep {
   0%,
   100% {
@@ -2181,6 +2182,7 @@
   }
 }
 
+/* prettier-ignore */
 @media (max-width: 700px) {
   .journal-puppy {
     width: 112px;
@@ -2197,6 +2199,7 @@
   }
 }
 
+/* prettier-ignore */
 @media (prefers-reduced-motion: reduce) {
   .journal-puppy,
   .journal-puppy model-viewer {
