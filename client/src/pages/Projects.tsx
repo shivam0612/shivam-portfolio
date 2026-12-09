@@ -39,6 +39,14 @@ export default function Projects() {
               </div>
             ))}
           </dl>
+          <aside className="panel projects__update-note" role="note">
+            <h2>More projects are being updated</h2>
+            <p>
+              I am refining additional projects from my GitHub repositories, improving their
+              documentation, and preparing screenshots. They will be added here as each project
+              is ready.
+            </p>
+          </aside>
           <Stagger className="project-grid project-grid--two">
             {projects.map((p) => (
               <StaggerItem key={p.slug}>
