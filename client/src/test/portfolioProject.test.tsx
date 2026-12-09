@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { renderApp } from './helpers';
 
 describe('Portfolio 1.0 project page', () => {
-  it('shows the GitHub link and screenshots, with a disabled Live Demo button', async () => {
+  it('shows the live demo link, GitHub link and screenshots', async () => {
     renderApp('/projects/portfolio-1-0');
     await screen.findByRole('heading', { level: 1, name: /Portfolio 1\.0/ });
 
-    const live = screen.getByRole('button', { name: 'Live demo coming soon' });
-    expect(live).toBeDisabled();
+    const live = screen.getByRole('link', { name: 'Live Demo' });
+    expect(live).toHaveAttribute('href', 'https://portfolio-1-0-beta.vercel.app');
+    expect(live).toHaveAttribute('target', '_blank');
 
     const github = screen
       .getAllByRole('link', { name: /github/i })
