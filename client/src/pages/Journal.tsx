@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -76,7 +76,7 @@ function renderInlineMarkdown(text: string) {
 
 function JournalContent({ content }: { content: string }) {
   const lines = content.replace(/\\r\\n?/g, '\\n').split('\\n');
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let quote: string[] = [];
   let list: string[] = [];
