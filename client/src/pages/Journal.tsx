@@ -176,6 +176,16 @@ function JournalBackgroundObjects() {
       <span className="journal-floater journal-floater--green" />
       <span className="journal-floater journal-floater--ring" />
       <span className="journal-floater journal-floater--diamond" />
+      <span className="journal-floater journal-floater--blue" />
+      <span className="journal-floater journal-floater--red" />
+      <span className="journal-floater journal-floater--yellow" />
+      <span className="journal-floater journal-floater--green" />
+      <span className="journal-floater journal-floater--ring" />
+      <span className="journal-floater journal-floater--diamond" />
+      <span className="journal-floater journal-floater--blue" />
+      <span className="journal-floater journal-floater--red" />
+      <span className="journal-floater journal-floater--yellow" />
+      <span className="journal-floater journal-floater--green" />
     </div>
   );
 }
