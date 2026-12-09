@@ -2018,6 +2018,7 @@
   pointer-events: none;
   overflow: hidden;
 }
+
 .journal-puppy {
   position: absolute;
   width: clamp(112px, 14vw, 190px);
@@ -2029,7 +2030,11 @@
   transition: left 1.8s linear, top 1.8s linear;
   filter: drop-shadow(0 12px 9px rgb(32 33 36 / 17%));
 }
-.journal-puppy:active { cursor: grabbing; }
+
+.journal-puppy:active {
+  cursor: grabbing;
+}
+
 .journal-puppy model-viewer {
   display: block;
   width: 100%;
@@ -2038,11 +2043,24 @@
   --poster-color: transparent;
   pointer-events: auto;
 }
-.journal-puppy--walking model-viewer { animation: journal-puppy-step .42s ease-in-out infinite alternate; }
+
+.journal-puppy--walking model-viewer {
+  animation: journal-puppy-step 0.42s ease-in-out infinite alternate;
+}
+
 .journal-puppy--running model-viewer,
-.journal-puppy--playing model-viewer { animation: journal-puppy-run .2s ease-in-out infinite alternate; }
-.journal-puppy--resting model-viewer { animation: journal-puppy-rest 2.8s ease-in-out infinite; }
-.journal-puppy--sleeping model-viewer { animation: journal-puppy-sleep 3.6s ease-in-out infinite; }
+.journal-puppy--playing model-viewer {
+  animation: journal-puppy-run 0.2s ease-in-out infinite alternate;
+}
+
+.journal-puppy--resting model-viewer {
+  animation: journal-puppy-rest 2.8s ease-in-out infinite;
+}
+
+.journal-puppy--sleeping model-viewer {
+  animation: journal-puppy-sleep 3.6s ease-in-out infinite;
+}
+
 .journal-puppy__thought {
   position: absolute;
   top: -8px;
@@ -2054,6 +2072,7 @@
   transform: scaleX(var(--puppy-direction, 1));
   pointer-events: none;
 }
+
 .journal-puppy__controls {
   position: absolute;
   right: 18px;
@@ -2070,7 +2089,13 @@
   pointer-events: auto;
   backdrop-filter: blur(12px);
 }
-.journal-puppy__label { padding: 0 5px; font-size: 11px; font-weight: 600; }
+
+.journal-puppy__label {
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .journal-puppy__controls button,
 .journal-puppy__restore {
   width: 28px;
@@ -2082,8 +2107,13 @@
   cursor: pointer;
   font-size: 15px;
 }
+
 .journal-puppy__controls button:hover,
-.journal-puppy__controls button.is-active { background: #e8f0fe; color: #1a73e8; }
+.journal-puppy__controls button.is-active {
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
 .journal-puppy__restore {
   position: fixed;
   z-index: 13;
@@ -2095,15 +2125,65 @@
   box-shadow: 0 4px 18px rgb(60 64 67 / 14%);
   pointer-events: auto;
 }
-@keyframes journal-puppy-step { from { transform: translateY(-1px); } to { transform: translateY(3px); } }
-@keyframes journal-puppy-run { from { transform: translateY(-3px) rotate(-2deg); } to { transform: translateY(5px) rotate(2deg); } }
-@keyframes journal-puppy-rest { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(2px) rotate(-2deg); } }
-@keyframes journal-puppy-sleep { 0%,100% { transform: translateY(2px) rotate(8deg) scale(.94); } 50% { transform: translateY(4px) rotate(10deg) scale(.93); } }
-@media (max-width: 700px) {
-  .journal-puppy { width: 112px; height: 112px; }
-  .journal-puppy__controls { right: 10px; bottom: 10px; }
-  .journal-puppy__label { display: none; }
+
+@keyframes journal-puppy-step {
+  from {
+    transform: translateY(-1px);
+  }
+  to {
+    transform: translateY(3px);
+  }
 }
+
+@keyframes journal-puppy-run {
+  from {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(5px) rotate(2deg);
+  }
+}
+
+@keyframes journal-puppy-rest {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(2px) rotate(-2deg);
+  }
+}
+
+@keyframes journal-puppy-sleep {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(8deg) scale(0.94);
+  }
+  50% {
+    transform: translateY(4px) rotate(10deg) scale(0.93);
+  }
+}
+
+@media (max-width: 700px) {
+  .journal-puppy {
+    width: 112px;
+    height: 112px;
+  }
+
+  .journal-puppy__controls {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .journal-puppy__label {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .journal-puppy, .journal-puppy model-viewer { transition: none !important; animation: none !important; }
+  .journal-puppy,
+  .journal-puppy model-viewer {
+    transition: none !important;
+    animation: none !important;
+  }
 }
