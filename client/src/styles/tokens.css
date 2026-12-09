@@ -1,26 +1,26 @@
-﻿/* Google-inspired light theme palette */
+﻿/* Dark Google-inspired theme palette */
 :root {
   --bg: #080c08;
   --bg-2: #101810;
   --card: #172117;
 
   /* Google brand palette */
-  --accent: #76b900;
-  --accent-2: #a3e635;
-  --accent-2-text: #a3e635;
-  --google-blue: #76b900;
-  --google-red: #ff7777;
-  --google-yellow: #a3e635;
-  --google-green: #76b900;
+  --accent: #4285f4;
+  --accent-2: #ea4335;
+  --accent-2-text: #8ab4f8;
+  --google-blue: #4285f4;
+  --google-red: #ea4335;
+  --google-yellow: #fbbc05;
+  --google-green: #34a853;
 
-  --success: #a3e635;
-  --danger: #ff7777;
+  --success: #34a853;
+  --danger: #ea4335;
   --text: #f5f7f5;
   --muted: #c2ccc2;
 
-  --line: rgba(190, 220, 180, 0.18);
-  --line-strong: rgba(190, 220, 180, 0.32);
-  --glow: rgba(118, 185, 0, 0.18);
+  --line: rgba(189, 198, 210, 0.16);
+  --line-strong: rgba(189, 198, 210, 0.3);
+  --glow: rgba(66, 133, 244, 0.18);
 
   --font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-body:
