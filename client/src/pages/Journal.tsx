@@ -206,6 +206,7 @@ function JournalBackgroundObjects() {
   );
 }
 
+// prettier-ignore
 function JournalPuppy() {
   const [position, setPosition] = useState({ x: 18, y: 68 });
   const [behaviour, setBehaviour] = useState<'walking' | 'running' | 'resting' | 'sleeping' | 'playing'>('walking');
@@ -618,7 +619,13 @@ export default function Journal() {
   ];
 
   if (authenticated === null) {
-    return <div className="journal-loading"><JournalBackgroundObjects /><JournalPuppy />Opening your private journal…</div>;
+    return (
+      <div className="journal-loading">
+        <JournalBackgroundObjects />
+        <JournalPuppy />
+        Opening your private journal…
+      </div>
+    );
   }
   if (!authenticated) return <Login onLogin={handleLogin} />;
 
