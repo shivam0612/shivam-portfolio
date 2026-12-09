@@ -1654,3 +1654,17 @@
   .journal-floater--diamond,
   .journal-floater--ring { display: block; }
 }
+
+
+/* Use the same Google blue as the Unlock Journal button for login input text. */
+.journal-login .journal-form input {
+  color: #1a73e8;
+  -webkit-text-fill-color: #1a73e8;
+  caret-color: #1a73e8;
+}
+.journal-login .journal-form input:-webkit-autofill,
+.journal-login .journal-form input:-webkit-autofill:hover,
+.journal-login .journal-form input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #1a73e8;
+  caret-color: #1a73e8;
+}
