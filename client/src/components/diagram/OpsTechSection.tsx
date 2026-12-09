@@ -86,6 +86,11 @@ export function OpsTechSection() {
                   </ul>
                   {node.experienceNote && <p className="evidence__note">{node.experienceNote}</p>}
                 </div>
+
+                <div className="evidence evidence--illustrative">
+                  <p className="evidence__tag">Illustrative idea, not something I have implemented</p>
+                  <p className="evidence__note">{node.illustrative}</p>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>
