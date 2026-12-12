@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +8,6 @@ const secret = 'journal-test-session-secret-that-is-long-enough';
 const token = 'test-session-token';
 const userA = { id: 'user-a', username: 'alice' };
 const userB = { id: 'user-b', username: 'bob' };
-const tokenHash = createHash('sha256').update(secret).update(':').update(token).digest('hex');
 
 function makeJournalTestApp() {
   const prisma = {
