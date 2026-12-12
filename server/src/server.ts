@@ -13,6 +13,30 @@ const logger = createLogger(config);
 const prisma = createPrismaClient(config.databaseUrl);
 const repository = new PrismaMessageRepository(prisma);
 
+// Preserve the existing journal owner and safely assign all legacy entries to that account.
+if (config.journal) {
+  try {
+    const owner = await prisma.journalUser.upsert({
+      where: { username: config.journal.username },
+      create: {
+        username: config.journal.username,
+        passwordHash: config.journal.passwordHash,
+      },
+      update: {},
+    });
+    await prisma.journalEntry.updateMany({
+      where: { userId: null },
+      data: { userId: owner.id },
+    });
+    // Legacy sessions had no owner and must be re-authenticated after this migration.
+    await prisma.journalSession.deleteMany({ where: { userId: null } });
+  } catch (error) {
+    logger.fatal({ err: error }, 'Unable to initialize private journal accounts');
+    await prisma.$disconnect().catch(() => undefined);
+    process.exit(1);
+  }
+}
+
 // Fail fast with an actionable message instead of accepting messages we cannot store.
 try {
   await repository.ping();

@@ -25,26 +25,29 @@ enum NotificationStatus {
 }
 
 model ContactMessage {
-  id           String  @id @default(uuid()) @db.Uuid
-  reference    String  @unique @db.VarChar(24)
-  name         String  @db.VarChar(100)
-  email        String  @db.VarChar(254)
-  organization String? @db.VarChar(120)
-  subject      String  @db.VarChar(150)
-  inquiryType  String  @db.VarChar(64)
-  message      String  @db.VarChar(5000)
+  id           String        @id @default(uuid()) @db.Uuid
+  reference    String        @unique @db.VarChar(24)
+  name         String        @db.VarChar(100)
+  email        String        @db.VarChar(254)
+  organization String?       @db.VarChar(120)
+  subject      String        @db.VarChar(150)
+  inquiryType  String        @db.VarChar(64)
+  message      String        @db.VarChar(5000)
   consent      Boolean
   status       MessageStatus @default(NEW)
-  dedupeKey String @unique @db.VarChar(64)
+  dedupeKey    String        @unique @db.VarChar(64)
+
   notificationStatus        NotificationStatus @default(PENDING)
   notificationAttempts      Int                @default(0)
   notificationLastError     String?            @db.VarChar(500)
   notificationLastAttemptAt DateTime?
   notificationNextAttemptAt DateTime?
   notifiedAt                DateTime?
-  acknowledgedAt DateTime?
+  acknowledgedAt            DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([notificationStatus, notificationNextAttemptAt])
@@ -52,24 +55,44 @@ model ContactMessage {
   @@map("contact_messages")
 }
 
+model JournalUser {
+  id           String           @id @default(uuid()) @db.Uuid
+  username     String           @unique @db.VarChar(64)
+  passwordHash String           @map("password_hash") @db.VarChar(256)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  entries      JournalEntry[]
+  sessions     JournalSession[]
+
+  @@map("journal_users")
+}
+
 model JournalSession {
-  id        String   @id @default(uuid()) @db.Uuid
-  tokenHash String   @unique @db.VarChar(64)
+  id        String       @id @default(uuid()) @db.Uuid
+  tokenHash String       @unique @db.VarChar(64)
+  userId    String?      @map("user_id") @db.Uuid
+  user      JournalUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime     @default(now())
+
   @@index([expiresAt])
+  @@index([userId])
   @@map("journal_sessions")
 }
 
 model JournalEntry {
-  id        String   @id @default(uuid()) @db.Uuid
-  title     String   @db.VarChar(160)
-  content   String   @db.Text
-  category  String   @db.VarChar(64)
-  entryDate DateTime @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String?      @map("user_id") @db.Uuid
+  user      JournalUser? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title     String       @db.VarChar(160)
+  content   String       @db.Text
+  category  String       @db.VarChar(64)
+  entryDate DateTime     @default(now())
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
   @@index([entryDate])
   @@index([category, entryDate])
+  @@index([userId, entryDate])
   @@map("journal_entries")
 }

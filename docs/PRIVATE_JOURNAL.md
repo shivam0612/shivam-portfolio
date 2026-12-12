@@ -1,50 +1,50 @@
 # Private Journal setup
 
-The journal is a single-owner feature. It has no registration endpoint, is not included in public navigation, and every journal data endpoint requires a valid server-side session.
+The journal supports multiple private accounts. There is no public registration endpoint. Each signed-in account can access only its own entries, categories, statistics, and sessions.
 
-## Configure the owner account
+## Existing owner account
 
-1. Generate a password hash from the repository root. In PowerShell, use a hidden prompt so the password is not placed in command history:
+The existing `JOURNAL_ADMIN_USERNAME` and `JOURNAL_ADMIN_PASSWORD_HASH` settings continue to bootstrap the original account. On startup, the server creates that account if it does not exist and assigns legacy entries without an owner to it. Existing account passwords are not overwritten by startup configuration. Old sessions are invalidated once so users must sign in again.
 
-   ```powershell
-   $secure = Read-Host "Journal password" -AsSecureString
-   $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-   try {
-     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-     $hash = $plain | node server/scripts/hash-journal-password.mjs
-     $hash
-   } finally {
-     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
-     Remove-Variable plain, secure -ErrorAction SilentlyContinue
-   }
-   ```
+## Create another private account
 
-   Choose a password of at least 12 characters. The command prints a scrypt hash. Do not put the plain password in an environment file or commit it.
+Create users through a trusted server-side provisioning process only. Do not add a public registration route or store plaintext passwords. Generate a scrypt hash using the existing helper:
 
-2. Add these values to `server/.env` (keep them private):
+```powershell
+$secure = Read-Host "New journal password" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  $hash = $plain | node server/scripts/hash-journal-password.mjs
+  $hash
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+  Remove-Variable plain, secure -ErrorAction SilentlyContinue
+}
+```
 
-   ```dotenv
-   JOURNAL_ADMIN_USERNAME=your-private-username
-   JOURNAL_ADMIN_PASSWORD_HASH=scrypt$<salt-hex>$<hash-hex>
-   JOURNAL_SESSION_SECRET=<at-least-32-random-characters>
-   ```
+Insert the new username and generated hash into `journal_users` using an authenticated database administration connection. Include `updated_at`, which is required by the schema and has no database default. For example:
 
-   Generate the session secret with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`.
+```sql
+INSERT INTO journal_users (id, username, password_hash, created_at, updated_at)
+VALUES (gen_random_uuid(), 'wife-username', 'scrypt$<salt-hex>$<hash-hex>', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+```
 
-3. Apply the database migration and start the app:
+Replace the example username and hash with the chosen username and generated hash. The hash format is `scrypt$<salt-hex>$<hash-hex>`. Use a unique username and a password of at least 12 characters. Never put plaintext passwords in command arguments, source control, or environment files.
 
-   ```bash
-   npm run db:migrate:deploy
-   npm run dev
-   ```
+## Database migration
 
-   Open `http://localhost:5173/journal`.
+Apply migrations before deploying the updated application:
 
-All three journal variables are required together. If they are blank, the journal API is disabled and returns 404. Production uses an HTTP-only, Secure, SameSite=Strict cookie. Local development uses HTTP-only and SameSite=Strict without Secure so localhost works.
+```bash
+npm run db:migrate:deploy
+```
 
-## Privacy notes
+The migration adds nullable ownership columns and does not delete journal entries. At startup, all existing unowned entries are assigned to the configured original account. New entries always receive the authenticated account ID.
 
-- Entries are stored in the existing PostgreSQL database, not in the contact email system.
+## Privacy and security
+
+- Entries are stored in PostgreSQL. Every read, update, delete, and statistics query is scoped to the authenticated user ID.
 - Session cookies contain random opaque tokens; only a keyed SHA-256 digest is stored in PostgreSQL. Password verification uses Node's scrypt and constant-time comparison.
 - Sessions expire after 12 hours. Logout invalidates the server-side session.
 - Login is rate-limited; journal API responses and the journal page are marked no-store/noindex.
