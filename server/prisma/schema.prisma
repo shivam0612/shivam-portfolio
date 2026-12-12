@@ -52,17 +52,33 @@ model ContactMessage {
   @@map("contact_messages")
 }
 
+model JournalUser {
+  id           String           @id @default(uuid()) @db.Uuid
+  username     String           @unique @db.VarChar(64)
+  passwordHash String           @map("password_hash") @db.VarChar(256)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  entries      JournalEntry[]
+  sessions     JournalSession[]
+  @@map("journal_users")
+}
+
 model JournalSession {
-  id        String   @id @default(uuid()) @db.Uuid
-  tokenHash String   @unique @db.VarChar(64)
+  id        String      @id @default(uuid()) @db.Uuid
+  tokenHash String      @unique @db.VarChar(64)
+  userId    String?     @db.Uuid @map("user_id")
+  user      JournalUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([expiresAt])
+  @@index([userId])
   @@map("journal_sessions")
 }
 
 model JournalEntry {
   id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid @map("user_id")
+  user      JournalUser? @relation(fields: [userId], references: [id], onDelete: Restrict)
   title     String   @db.VarChar(160)
   content   String   @db.Text
   category  String   @db.VarChar(64)
@@ -71,5 +87,6 @@ model JournalEntry {
   updatedAt DateTime @updatedAt
   @@index([entryDate])
   @@index([category, entryDate])
+  @@index([userId, entryDate])
   @@map("journal_entries")
 }
