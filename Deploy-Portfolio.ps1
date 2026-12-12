@@ -652,6 +652,19 @@ set -Eeuo pipefail
 NEW_IMAGE="$1"
 cd /home/ubuntu/shivam-portfolio
 
+# Create and verify a restricted PostgreSQL logical backup before touching production.
+DB_BACKUP_DIR="/home/ubuntu/backups/shivam-portfolio"
+DB_BACKUP="$DB_BACKUP_DIR/postgres-$(date +%Y%m%d-%H%M%S).dump"
+mkdir -p "$DB_BACKUP_DIR"
+chmod 700 "$DB_BACKUP_DIR"
+echo "===== CREATE PRODUCTION DATABASE BACKUP ====="
+docker compose exec -T db sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$DB_BACKUP"
+test -s "$DB_BACKUP"
+docker compose exec -T db sh -lc 'pg_restore --list' < "$DB_BACKUP" > /dev/null
+chmod 600 "$DB_BACKUP"
+sha256sum "$DB_BACKUP"
+echo "VERIFIED_DATABASE_BACKUP=$DB_BACKUP"
+
 BACKUP="docker-compose.yml.autobackup-$(date +%Y%m%d-%H%M%S)"
 cp -p docker-compose.yml "$BACKUP"
 
