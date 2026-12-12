@@ -18,7 +18,11 @@ type JournalConfig = {
   sessionSecret: string;
   secureCookie: boolean;
 };
-type AuthRequest = Request & { journalSessionId?: string; journalUserId?: string; journalUsername?: string };
+type AuthRequest = Request & {
+  journalSessionId?: string;
+  journalUserId?: string;
+  journalUsername?: string;
+};
 
 function readCookie(req: Request): string | null {
   for (const part of (req.headers.cookie ?? '').split(';')) {
@@ -55,8 +59,10 @@ async function checkPassword(password: string, encoded: string): Promise<boolean
   const [kind, saltHex, hashHex] = encoded.split('$');
   if (
     kind !== 'scrypt' ||
-    !/^[a-f0-9]{32}$/.test(saltHex ?? '') ||
-    !/^[a-f0-9]{128}$/.test(hashHex ?? '')
+    !saltHex ||
+    !hashHex ||
+    !/^[a-f0-9]{32}$/.test(saltHex) ||
+    !/^[a-f0-9]{128}$/.test(hashHex)
   ) {
     return false;
   }
@@ -76,7 +82,6 @@ const entrySchema = z.object({
   entryDate: z.string().datetime().optional(),
 });
 
-// prettier-ignore
 export function createJournalRouter({
   prisma,
   config,
@@ -94,11 +99,7 @@ export function createJournalRouter({
     next();
   });
 
-  const requireSession: RequestHandler = async (
-    req: AuthRequest,
-    res,
-    next,
-  ): Promise<void> => {
+  const requireSession: RequestHandler = async (req: AuthRequest, res, next): Promise<void> => {
     try {
       const token = readCookie(req);
       if (!token || token.length > 128) {
@@ -150,8 +151,13 @@ export function createJournalRouter({
         }
 
         // Always perform the expensive password check, even when the username is incorrect.
-        const user = await prisma.journalUser.findUnique({ where: { username: parsed.data.username } });
-        const passwordMatches = await checkPassword(parsed.data.password, user?.passwordHash ?? config.passwordHash);
+        const user = await prisma.journalUser.findUnique({
+          where: { username: parsed.data.username },
+        });
+        const passwordMatches = await checkPassword(
+          parsed.data.password,
+          user?.passwordHash ?? config.passwordHash,
+        );
         if (!user || !passwordMatches) {
           res.status(401).json({
             success: false,
@@ -268,7 +274,9 @@ export function createJournalRouter({
         res.status(404).json({ success: false, message: 'Entry not found.' });
         return;
       }
-      const entry = await prisma.journalEntry.findFirst({ where: { id: req.params.id, userId: (req as AuthRequest).journalUserId! } });
+      const entry = await prisma.journalEntry.findFirst({
+        where: { id: req.params.id, userId: (req as AuthRequest).journalUserId! },
+      });
       res.json({ success: true, entry });
     } catch (error) {
       next(error);
@@ -277,7 +285,9 @@ export function createJournalRouter({
 
   router.delete('/entries/:id', async (req, res, next) => {
     try {
-      const result = await prisma.journalEntry.deleteMany({ where: { id: req.params.id, userId: (req as AuthRequest).journalUserId! } });
+      const result = await prisma.journalEntry.deleteMany({
+        where: { id: req.params.id, userId: (req as AuthRequest).journalUserId! },
+      });
       if (!result.count) {
         res.status(404).json({ success: false, message: 'Entry not found.' });
         return;
@@ -292,7 +302,11 @@ export function createJournalRouter({
     try {
       const [total, groups, latest] = await Promise.all([
         prisma.journalEntry.count({ where: { userId: req.journalUserId! } }),
-        prisma.journalEntry.groupBy({ by: ['category'], where: { userId: req.journalUserId! }, _count: { _all: true } }),
+        prisma.journalEntry.groupBy({
+          by: ['category'],
+          where: { userId: req.journalUserId! },
+          _count: { _all: true },
+        }),
         prisma.journalEntry.findFirst({
           where: { userId: req.journalUserId! },
           orderBy: { entryDate: 'desc' },
