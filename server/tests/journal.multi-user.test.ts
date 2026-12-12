@@ -29,7 +29,7 @@ function makeJournalTestApp() {
         userId: userA.id,
         expiresAt: new Date(Date.now() + 60_000),
       }),
-      delete: vi.fn(),
+      delete: vi.fn().mockResolvedValue({}),
       deleteMany: vi.fn(),
     },
     journalUser: {
