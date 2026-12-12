@@ -6,8 +6,20 @@ import type { PrismaClient } from '../src/db/prisma.js';
 
 const secret = 'journal-test-session-secret-that-is-long-enough';
 const token = 'test-session-token';
-const userA = { id: 'user-a', username: 'alice' };
-const userB = { id: 'user-b', username: 'bob' };
+const userA = {
+  id: 'user-a',
+  username: 'alice',
+  passwordHash: 'unused',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+const userB = {
+  id: 'user-b',
+  username: 'bob',
+  passwordHash: 'unused',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
 
 function makeJournalTestApp() {
   const prisma = {
