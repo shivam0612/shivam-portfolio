@@ -80,7 +80,7 @@ describe('private multi-user journal authorization', () => {
     );
   });
 
-  it('prevents editing another account\'s entry', async () => {
+  it('prevents editing an entry owned by another account', async () => {
     const { app, prisma } = makeJournalTestApp();
 
     const response = await request(app)
@@ -96,7 +96,7 @@ describe('private multi-user journal authorization', () => {
     );
   });
 
-  it('prevents deleting another account\'s entry', async () => {
+  it('prevents deleting an entry owned by another account', async () => {
     const { app, prisma } = makeJournalTestApp();
 
     const response = await request(app)
