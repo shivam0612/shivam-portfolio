@@ -23,7 +23,14 @@ try {
 }
 ```
 
-Insert the new username and generated hash into `journal_users` using an authenticated database administration connection. The hash format is `scrypt$<salt-hex>$<hash-hex>`. Use a unique username and a password of at least 12 characters. Never put plaintext passwords in command arguments, source control, or environment files.
+Insert the new username and generated hash into `journal_users` using an authenticated database administration connection. Include `updated_at`, which is required by the schema and has no database default. For example:
+
+```sql
+INSERT INTO journal_users (id, username, password_hash, created_at, updated_at)
+VALUES (gen_random_uuid(), 'wife-username', 'scrypt$<salt-hex>$<hash-hex>', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+```
+
+Replace the example username and hash with the chosen username and generated hash. The hash format is `scrypt$<salt-hex>$<hash-hex>`. Use a unique username and a password of at least 12 characters. Never put plaintext passwords in command arguments, source control, or environment files.
 
 ## Database migration
 
