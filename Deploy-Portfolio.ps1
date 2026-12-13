@@ -745,10 +745,27 @@ print("Updated only the app image reference.")
 PY
 
 docker compose config --quiet
+
+echo "===== VERIFY REQUESTED IMAGE IN COMPOSE CONFIG ====="
+CONFIGURED_IMAGE="$(docker compose config --images | grep -Fx "$NEW_IMAGE" || true)"
+if [ "$CONFIGURED_IMAGE" != "$NEW_IMAGE" ]; then
+  echo "ERROR: Compose is not configured for requested image: $NEW_IMAGE"
+  docker compose config --images
+  false
+fi
+
 docker compose pull app
 
 echo "===== START UPDATED APPLICATION CONTAINER ====="
 docker compose up -d --no-deps app
+
+echo "===== VERIFY RUNNING APPLICATION IMAGE ====="
+RUNNING_IMAGE="$(docker inspect shivam-portfolio-app --format '{{.Config.Image}}')"
+if [ "$RUNNING_IMAGE" != "$NEW_IMAGE" ]; then
+  echo "ERROR: Running image mismatch. Expected: $NEW_IMAGE; actual: $RUNNING_IMAGE"
+  false
+fi
+echo "VERIFIED_RUNNING_IMAGE=$RUNNING_IMAGE"
 
 echo "===== APPLY PENDING DATABASE MIGRATIONS ====="
 
@@ -788,6 +805,8 @@ docker inspect shivam-portfolio-app --format '{{.State.Health.Status}}'
 echo "DB and Caddy container IDs unchanged."
 
 trap - ERR
+echo "VERIFIED_DATABASE_BACKUP=$DB_BACKUP"
+echo "VERIFIED_RUNNING_IMAGE=$RUNNING_IMAGE"
 echo "DEPLOYMENT_SUCCESS"
 '@
 
