@@ -645,11 +645,29 @@ function Deploy-Main {
     }
 
     # Remote deployment: app only, preserve DB and Caddy.
+    $remoteFile = "/tmp/portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
     $remoteScript = @'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
 NEW_IMAGE="$1"
+ECR_HOST="$2"
+REMOTE_SCRIPT_PATH="$0"
+DOCKER_CONFIG="$(mktemp -d)"
+export DOCKER_CONFIG
+
+cleanup() {
+  docker logout "$ECR_HOST" >/dev/null 2>&1 || true
+  rm -rf "$DOCKER_CONFIG"
+  rm -f "$REMOTE_SCRIPT_PATH"
+}
+trap cleanup EXIT
+
+IFS= read -r ECR_PASSWORD
+printf '%s' "$ECR_PASSWORD" | docker login --username AWS --password-stdin "$ECR_HOST"
+unset ECR_PASSWORD
+
+echo "REMOTE_DEPLOY_SCRIPT_READY"
 cd /home/ubuntu/shivam-portfolio
 
 # Create and verify a restricted PostgreSQL logical backup before touching production.
@@ -812,50 +830,90 @@ echo "DEPLOYMENT_SUCCESS"
 
     # Bash requires Unix LF line endings, not Windows CRLF.
     $remoteScript = $remoteScript -replace '\r\n?', "`n"
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes($remoteScript)
-    $base64 = [Convert]::ToBase64String($bytes)
-
-    $remoteCommand = "echo '$base64' | base64 -d | bash -s -- '$image'"
-
-    # Obtain a fresh ECR token for the Lightsail server.
-    $remoteEcrPassword = & aws ecr get-login-password `
-        --region $AwsRegion `
-        --profile $AwsProfile
-
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteEcrPassword)) {
-        Stop-Now "Could not obtain a fresh ECR token for Lightsail."
-    }
-
-    # Upload the deployment script separately; reserve SSH stdin for the ECR token.
-    $remoteFile = "/tmp/portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
     $localRemoteScript = Join-Path $env:TEMP "portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
+    $remoteEcrPassword = $null
 
     try {
         [System.IO.File]::WriteAllText($localRemoteScript, $remoteScript, [System.Text.UTF8Encoding]::new($false))
+
         Write-Host "`n===== UPLOAD REMOTE DEPLOYMENT SCRIPT =====" -ForegroundColor Cyan
         & scp -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new $localRemoteScript "${SshTarget}:$remoteFile"
-        if ($LASTEXITCODE -ne 0) { Stop-Now "Could not upload the remote deployment script to Lightsail." }
+        $scpExitCode = $LASTEXITCODE
+        if ($scpExitCode -ne 0) {
+            Stop-Now "Lightsail script upload failed (SCP exit $scpExitCode)."
+        }
 
+        Write-Host "`n===== OBTAIN LIGHTSAIL ECR TOKEN =====" -ForegroundColor Cyan
         $remoteEcrPassword = & aws ecr get-login-password --region $AwsRegion --profile $AwsProfile
-        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteEcrPassword)) { Stop-Now "Could not obtain a fresh ECR token for Lightsail." }
+        $awsExitCode = $LASTEXITCODE
+        if ($awsExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($remoteEcrPassword)) {
+            Stop-Now "Could not obtain a fresh ECR token for Lightsail (AWS exit $awsExitCode)."
+        }
 
-        $remoteCommand = "DOCKER_CONFIG=`$(mktemp -d) && export DOCKER_CONFIG && trap 'docker logout $ecrHost >/dev/null 2>&1 || true; rm -f \"`$DOCKER_CONFIG/config.json\"; rmdir \"`$DOCKER_CONFIG\"; rm -f $remoteFile' EXIT && read -r ECR_PASSWORD && printf '%s' \"`$ECR_PASSWORD\" | docker login --username AWS --password-stdin $ecrHost && unset ECR_PASSWORD && echo REMOTE_DEPLOY_SCRIPT_READY && bash -Eeuo pipefail $remoteFile $image"
+        # Keep the remote command deliberately simple. The script reads the token from stdin.
+        $remoteCommand = "bash -Eeuo pipefail $remoteFile $image $ecrHost"
+        $sshCommand = (Get-Command ssh -ErrorAction Stop).Source
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $sshCommand
+        $psi.Arguments = "-i `"$SshKey`" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new $SshTarget `"$remoteCommand`""
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.RedirectStandardInput = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
 
-        Write-Host "`n===== LIGHTSAIL ECR AUTHENTICATION AND DEPLOYMENT =====" -ForegroundColor Cyan
-        $remoteOutputLines = $remoteEcrPassword | & ssh -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new $SshTarget $remoteCommand 2>&1
-        $sshExitCode = $LASTEXITCODE
-        $remoteEcrPassword = $null
-        $remoteOutputText = ($remoteOutputLines | Out-String)
-        if ($remoteOutputLines) { $remoteOutputLines | ForEach-Object { Write-Host "$_" } }
-        if ($sshExitCode -ne 0) { Stop-Now "Lightsail ECR authentication or deployment failed (SSH exit $sshExitCode)." }
+        $sshProcess = New-Object System.Diagnostics.Process
+        $sshProcess.StartInfo = $psi
 
-        foreach ($requiredMarker in @("REMOTE_DEPLOY_SCRIPT_READY", "VERIFIED_DATABASE_BACKUP=", "VERIFIED_RUNNING_IMAGE=$image", "DATABASE_MIGRATIONS_SUCCESS", "DEPLOYMENT_SUCCESS")) {
-            if (-not $remoteOutputText.Contains($requiredMarker)) { Stop-Now "Remote deployment output is incomplete. Missing confirmation: $requiredMarker. Production deployment is NOT verified." }
+        try {
+            Write-Host "`n===== LIGHTSAIL ECR AUTHENTICATION AND DEPLOYMENT =====" -ForegroundColor Cyan
+            if (-not $sshProcess.Start()) {
+                Stop-Now "Could not start the Lightsail SSH process."
+            }
+
+            $stdoutTask = $sshProcess.StandardOutput.ReadToEndAsync()
+            $stderrTask = $sshProcess.StandardError.ReadToEndAsync()
+            $sshProcess.StandardInput.WriteLine($remoteEcrPassword.Trim())
+            $sshProcess.StandardInput.Close()
+            $remoteEcrPassword = $null
+            $sshProcess.WaitForExit()
+
+            $remoteOutputText = $stdoutTask.GetAwaiter().GetResult()
+            $remoteErrorText = $stderrTask.GetAwaiter().GetResult()
+            $sshExitCode = $sshProcess.ExitCode
+
+            if (-not [string]::IsNullOrWhiteSpace($remoteOutputText)) {
+                Write-Host $remoteOutputText.TrimEnd()
+            }
+            if (-not [string]::IsNullOrWhiteSpace($remoteErrorText)) {
+                Write-Host $remoteErrorText.TrimEnd() -ForegroundColor DarkYellow
+            }
+
+            if ($sshExitCode -ne 0) {
+                Stop-Now "Lightsail remote deployment failed (SSH exit $sshExitCode). Review the remote output above."
+            }
+
+            foreach ($requiredMarker in @(
+                "REMOTE_DEPLOY_SCRIPT_READY",
+                "VERIFIED_DATABASE_BACKUP=",
+                "VERIFIED_RUNNING_IMAGE=$image",
+                "DATABASE_MIGRATIONS_SUCCESS",
+                "DEPLOYMENT_SUCCESS"
+            )) {
+                if (-not $remoteOutputText.Contains($requiredMarker)) {
+                    Stop-Now "Remote deployment output is incomplete. Missing confirmation: $requiredMarker. Production deployment is NOT verified."
+                }
+            }
+        }
+        finally {
+            $sshProcess.Dispose()
         }
     }
     finally {
         $remoteEcrPassword = $null
-        if (Test-Path -LiteralPath $localRemoteScript) { Remove-Item -LiteralPath $localRemoteScript -Force }
+        if (Test-Path -LiteralPath $localRemoteScript) {
+            Remove-Item -LiteralPath $localRemoteScript -Force
+        }
     }
 
     # Public health checks.
