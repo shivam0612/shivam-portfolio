@@ -826,37 +826,36 @@ echo "DEPLOYMENT_SUCCESS"
         Stop-Now "Could not obtain a fresh ECR token for Lightsail."
     }
 
-    # Authenticate remote Docker using SSH standard input.
-    # The ECR token is never included in the SSH command.
+    # Upload the deployment script separately; reserve SSH stdin for the ECR token.
     $remoteFile = "/tmp/portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
-    $remoteCommand = "DOCKER_CONFIG=`$(mktemp -d) && export DOCKER_CONFIG && trap 'rm -rf `"`$DOCKER_CONFIG`"; rm -f '$remoteFile'' EXIT && docker login --username AWS --password-stdin $ecrHost && printf '%s' '$base64' | base64 -d > '$remoteFile' && chmod 700 '$remoteFile' && echo REMOTE_DEPLOY_SCRIPT_READY && bash -Eeuo pipefail '$remoteFile' '$image'"
+    $localRemoteScript = Join-Path $env:TEMP "portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
 
-    Write-Host "`n===== LIGHTSAIL ECR AUTHENTICATION AND DEPLOYMENT =====" -ForegroundColor Cyan
+    try {
+        [System.IO.File]::WriteAllText($localRemoteScript, $remoteScript, [System.Text.UTF8Encoding]::new($false))
+        Write-Host "`n===== UPLOAD REMOTE DEPLOYMENT SCRIPT =====" -ForegroundColor Cyan
+        & scp -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new $localRemoteScript "${SshTarget}:$remoteFile"
+        if ($LASTEXITCODE -ne 0) { Stop-Now "Could not upload the remote deployment script to Lightsail." }
 
-    $remoteOutput = $remoteEcrPassword | & ssh -i $SshKey `
-        -o BatchMode=yes `
-        -o ConnectTimeout=15 `
-        -o StrictHostKeyChecking=accept-new `
-        $SshTarget $remoteCommand 2>&1 | Tee-Object -Variable remoteOutputLines
+        $remoteEcrPassword = & aws ecr get-login-password --region $AwsRegion --profile $AwsProfile
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteEcrPassword)) { Stop-Now "Could not obtain a fresh ECR token for Lightsail." }
 
-    $sshExitCode = $LASTEXITCODE
-    $remoteEcrPassword = $null
-    $remoteOutputText = ($remoteOutputLines | Out-String)
+        $remoteCommand = "DOCKER_CONFIG=`$(mktemp -d) && export DOCKER_CONFIG && trap 'docker logout $ecrHost >/dev/null 2>&1 || true; rm -f \"`$DOCKER_CONFIG/config.json\"; rmdir \"`$DOCKER_CONFIG\"; rm -f $remoteFile' EXIT && read -r ECR_PASSWORD && printf '%s' \"`$ECR_PASSWORD\" | docker login --username AWS --password-stdin $ecrHost && unset ECR_PASSWORD && echo REMOTE_DEPLOY_SCRIPT_READY && bash -Eeuo pipefail $remoteFile $image"
 
-    if ($sshExitCode -ne 0) {
-        Stop-Now "Lightsail ECR authentication or deployment failed (SSH exit $sshExitCode)."
-    }
+        Write-Host "`n===== LIGHTSAIL ECR AUTHENTICATION AND DEPLOYMENT =====" -ForegroundColor Cyan
+        $remoteOutputLines = $remoteEcrPassword | & ssh -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new $SshTarget $remoteCommand 2>&1
+        $sshExitCode = $LASTEXITCODE
+        $remoteEcrPassword = $null
+        $remoteOutputText = ($remoteOutputLines | Out-String)
+        if ($remoteOutputLines) { $remoteOutputLines | ForEach-Object { Write-Host "$_" } }
+        if ($sshExitCode -ne 0) { Stop-Now "Lightsail ECR authentication or deployment failed (SSH exit $sshExitCode)." }
 
-    foreach ($requiredMarker in @(
-        "REMOTE_DEPLOY_SCRIPT_READY",
-        "VERIFIED_DATABASE_BACKUP=",
-        "VERIFIED_RUNNING_IMAGE=$image",
-        "DATABASE_MIGRATIONS_SUCCESS",
-        "DEPLOYMENT_SUCCESS"
-    )) {
-        if (-not $remoteOutputText.Contains($requiredMarker)) {
-            Stop-Now "Remote deployment output is incomplete. Missing confirmation: $requiredMarker. Production deployment is NOT verified."
+        foreach ($requiredMarker in @("REMOTE_DEPLOY_SCRIPT_READY", "VERIFIED_DATABASE_BACKUP=", "VERIFIED_RUNNING_IMAGE=$image", "DATABASE_MIGRATIONS_SUCCESS", "DEPLOYMENT_SUCCESS")) {
+            if (-not $remoteOutputText.Contains($requiredMarker)) { Stop-Now "Remote deployment output is incomplete. Missing confirmation: $requiredMarker. Production deployment is NOT verified." }
         }
+    }
+    finally {
+        $remoteEcrPassword = $null
+        if (Test-Path -LiteralPath $localRemoteScript) { Remove-Item -LiteralPath $localRemoteScript -Force }
     }
 
     # Public health checks.
