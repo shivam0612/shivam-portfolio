@@ -911,6 +911,7 @@ echo "DEPLOYMENT_SUCCESS"
                 "REMOTE_DEPLOY_SCRIPT_READY",
                 "VERIFIED_DATABASE_BACKUP=",
                 "VERIFIED_RUNNING_IMAGE=$image",
+                "VERIFIED_DATABASE_MIGRATION=20261212000000_multi_user_private_journal",
                 "DATABASE_MIGRATIONS_SUCCESS",
                 "DEPLOYMENT_SUCCESS"
             )) {
