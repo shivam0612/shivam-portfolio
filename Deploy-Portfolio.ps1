@@ -774,17 +774,6 @@ fi
 
 docker compose pull app
 
-echo "===== START UPDATED APPLICATION CONTAINER ====="
-docker compose up -d --no-deps app
-
-echo "===== VERIFY RUNNING APPLICATION IMAGE ====="
-RUNNING_IMAGE="$(docker inspect shivam-portfolio-app --format '{{.Config.Image}}')"
-if [ "$RUNNING_IMAGE" != "$NEW_IMAGE" ]; then
-  echo "ERROR: Running image mismatch. Expected: $NEW_IMAGE; actual: $RUNNING_IMAGE"
-  false
-fi
-echo "VERIFIED_RUNNING_IMAGE=$RUNNING_IMAGE"
-
 echo "===== APPLY PENDING DATABASE MIGRATIONS ====="
 
 # Run Prisma CLI in a short-lived container instead of through npx inside the
@@ -808,6 +797,19 @@ fi
 
 echo "VERIFIED_DATABASE_MIGRATION=$MIGRATION_NAME"
 echo "DATABASE_MIGRATIONS_SUCCESS"
+
+echo "===== START UPDATED APPLICATION CONTAINER ====="
+docker compose up -d --no-deps app
+
+echo "===== VERIFY RUNNING APPLICATION IMAGE ====="
+RUNNING_IMAGE="$(docker inspect shivam-portfolio-app --format '{{.Config.Image}}')"
+if [ "$RUNNING_IMAGE" != "$NEW_IMAGE" ]; then
+  echo "ERROR: Running image mismatch. Expected: $NEW_IMAGE; actual: $RUNNING_IMAGE"
+  false
+fi
+echo "VERIFIED_RUNNING_IMAGE=$RUNNING_IMAGE"
+
+
 
 for n in $(seq 1 30); do
   STATUS="$(docker inspect shivam-portfolio-app --format '{{.State.Health.Status}}' 2>/dev/null || true)"
