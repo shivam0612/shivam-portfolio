@@ -828,21 +828,35 @@ echo "DEPLOYMENT_SUCCESS"
 
     # Authenticate remote Docker using SSH standard input.
     # The ECR token is never included in the SSH command.
-    $remoteCommand = "DOCKER_CONFIG=`$(mktemp -d) && export DOCKER_CONFIG && trap 'rm -rf `"`$DOCKER_CONFIG`"' EXIT && docker login --username AWS --password-stdin $ecrHost && echo '$base64' | base64 -d | bash -s -- '$image'"
+    $remoteFile = "/tmp/portfolio-deploy-$([guid]::NewGuid().ToString('N')).sh"
+    $remoteCommand = "DOCKER_CONFIG=`$(mktemp -d) && export DOCKER_CONFIG && trap 'rm -rf `"`$DOCKER_CONFIG`"; rm -f '$remoteFile'' EXIT && docker login --username AWS --password-stdin $ecrHost && printf '%s' '$base64' | base64 -d > '$remoteFile' && chmod 700 '$remoteFile' && echo REMOTE_DEPLOY_SCRIPT_READY && bash -Eeuo pipefail '$remoteFile' '$image'"
 
     Write-Host "`n===== LIGHTSAIL ECR AUTHENTICATION AND DEPLOYMENT =====" -ForegroundColor Cyan
 
-    $remoteEcrPassword | & ssh -i $SshKey `
+    $remoteOutput = $remoteEcrPassword | & ssh -i $SshKey `
         -o BatchMode=yes `
         -o ConnectTimeout=15 `
         -o StrictHostKeyChecking=accept-new `
-        $SshTarget $remoteCommand
+        $SshTarget $remoteCommand 2>&1 | Tee-Object -Variable remoteOutputLines
 
     $sshExitCode = $LASTEXITCODE
     $remoteEcrPassword = $null
+    $remoteOutputText = ($remoteOutputLines | Out-String)
 
     if ($sshExitCode -ne 0) {
-        Stop-Now "Lightsail ECR authentication or deployment failed."
+        Stop-Now "Lightsail ECR authentication or deployment failed (SSH exit $sshExitCode)."
+    }
+
+    foreach ($requiredMarker in @(
+        "REMOTE_DEPLOY_SCRIPT_READY",
+        "VERIFIED_DATABASE_BACKUP=",
+        "VERIFIED_RUNNING_IMAGE=$image",
+        "DATABASE_MIGRATIONS_SUCCESS",
+        "DEPLOYMENT_SUCCESS"
+    )) {
+        if (-not $remoteOutputText.Contains($requiredMarker)) {
+            Stop-Now "Remote deployment output is incomplete. Missing confirmation: $requiredMarker. Production deployment is NOT verified."
+        }
     }
 
     # Public health checks.
