@@ -1996,15 +1996,19 @@
   }
 }
 
-/* Restore white text in the journal login fields. */
+/* Match login input text to the journal's blue primary button. */
 .journal-login .journal-form input {
-  color: #fff;
-  -webkit-text-fill-color: #fff;
-  caret-color: #fff;
+  color: #1a73e8;
+  -webkit-text-fill-color: #1a73e8;
+  caret-color: #1a73e8;
+}
+.journal-login .journal-form input::placeholder {
+  color: #8ab4f8;
+  opacity: 1;
 }
 .journal-login .journal-form input:-webkit-autofill,
 .journal-login .journal-form input:-webkit-autofill:hover,
 .journal-login .journal-form input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #fff;
-  caret-color: #fff;
+  -webkit-text-fill-color: #1a73e8;
+  caret-color: #1a73e8;
 }
