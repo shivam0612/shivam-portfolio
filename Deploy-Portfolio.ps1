@@ -787,12 +787,26 @@ echo "VERIFIED_RUNNING_IMAGE=$RUNNING_IMAGE"
 
 echo "===== APPLY PENDING DATABASE MIGRATIONS ====="
 
-docker compose exec -T app sh -lc '
-  cd /app/server &&
-  npx prisma migrate deploy &&
-  npx prisma migrate status
-'
+# Run Prisma CLI in a short-lived container instead of through npx inside the
+# long-running application container. This avoids npx overhead and keeps the
+# web process isolated from migration execution.
+docker compose run --rm --no-deps \
+  --workdir /app/server \
+  --entrypoint node \
+  app /app/node_modules/prisma/build/index.js migrate deploy
 
+echo "===== VERIFY EXPECTED MIGRATION IN POSTGRESQL ====="
+MIGRATION_NAME="20261212000000_multi_user_private_journal"
+APPLIED_MIGRATIONS="$(docker compose exec -T db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT COUNT(*) FROM _prisma_migrations WHERE migration_name = '\''20261212000000_multi_user_private_journal'\'' AND finished_at IS NOT NULL AND rolled_back_at IS NULL;"')"
+
+if [ "$APPLIED_MIGRATIONS" != "1" ]; then
+  echo "ERROR: Expected migration was not recorded as successfully applied."
+  echo "Migration: $MIGRATION_NAME"
+  echo "Successful records found: $APPLIED_MIGRATIONS"
+  false
+fi
+
+echo "VERIFIED_DATABASE_MIGRATION=$MIGRATION_NAME"
 echo "DATABASE_MIGRATIONS_SUCCESS"
 
 for n in $(seq 1 30); do
