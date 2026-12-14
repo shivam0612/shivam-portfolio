@@ -348,6 +348,8 @@ export default function Journal() {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmViewedDelete, setConfirmViewedDelete] = useState(false);
+  const [confirmSharedDelete, setConfirmSharedDelete] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSaved = useRef('');
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -586,6 +588,30 @@ export default function Journal() {
       await load();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not delete entry.');
+    }
+  }
+
+  async function deleteViewedEntry() {
+    if (!viewing) return;
+    try {
+      await api('/entries/' + viewing.id, { method: 'DELETE' });
+      setViewing(null);
+      setConfirmViewedDelete(false);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete entry.');
+    }
+  }
+
+  async function deleteReceivedShare() {
+    if (!viewingShare || viewingShare.recipient.username !== meta.username) return;
+    try {
+      await api('/shares/' + viewingShare.id + '/received', { method: 'DELETE' });
+      setViewingShare(null);
+      setConfirmSharedDelete(false);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not delete shared entry.');
     }
   }
 
@@ -862,11 +888,16 @@ export default function Journal() {
                   <ChevronLeft size={16} /> Back to archive
                 </button>
                 {viewingShare.recipient.username === meta.username && (
-                  <button className="journal-primary" onClick={toggleSavedShare}>
-                    {savedShares.some((share) => share.id === viewingShare.id)
-                      ? 'Remove from Saved'
-                      : 'Save to Shared Archive'}
-                  </button>
+                  <>
+                    <button className="journal-primary" onClick={toggleSavedShare}>
+                      {savedShares.some((share) => share.id === viewingShare.id)
+                        ? 'Remove from Saved'
+                        : 'Save to Shared Archive'}
+                    </button>
+                    <button className="journal-delete" onClick={() => setConfirmSharedDelete(true)}>
+                      <Trash2 size={16} /> Delete shared entry
+                    </button>
+                  </>
                 )}
                 {viewingShare.sender.username === meta.username && !viewingShare.revokedAt && (
                   <button className="journal-delete" onClick={() => void revokeShare(viewingShare.id)}>
@@ -903,6 +934,9 @@ export default function Journal() {
                     <Share2 size={16} /> Share with {meta.shareTarget}
                   </button>
                 )}
+                <button className="journal-delete" onClick={() => setConfirmViewedDelete(true)}>
+                  <Trash2 size={16} /> Delete Entry
+                </button>
                 <button className="journal-primary" onClick={editViewedEntry}>
                   Edit Entry
                 </button>
@@ -1199,6 +1233,38 @@ export default function Journal() {
           )}
         </section>
       </div>
+      {confirmViewedDelete && viewing && (
+        <div className="journal-confirm">
+          <div>
+            <h3>Delete your entry?</h3>
+            <p>This permanently deletes your original entry and removes any shares of it. This cannot be undone.</p>
+            <div>
+              <button className="journal-secondary" onClick={() => setConfirmViewedDelete(false)}>
+                Cancel
+              </button>
+              <button className="journal-danger" onClick={() => void deleteViewedEntry()}>
+                Delete permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmSharedDelete && viewingShare && (
+        <div className="journal-confirm">
+          <div>
+            <h3>Delete this shared entry?</h3>
+            <p>This removes the shared entry from your Received and Saved archives only. The original entry will remain with {viewingShare.sender.username}.</p>
+            <div>
+              <button className="journal-secondary" onClick={() => setConfirmSharedDelete(false)}>
+                Cancel
+              </button>
+              <button className="journal-danger" onClick={() => void deleteReceivedShare()}>
+                Delete from my archive
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {shareDialogOpen && viewing && (
         <div className="journal-confirm journal-share-dialog">
           <form onSubmit={submitShare}>
