@@ -58,11 +58,9 @@ function makeJournalTestApp() {
       count: vi.fn().mockResolvedValue(0),
       groupBy: vi.fn().mockResolvedValue([]),
     },
-    $transaction: vi
-      .fn()
-      .mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
-        callback(prisma),
-      ),
+    $transaction: vi.fn().mockImplementation(
+      async (callback: (tx: unknown) => Promise<unknown>) => callback(prisma),
+    ),
   } as unknown as PrismaClient;
 
   const app = express();
