@@ -23,9 +23,9 @@ const userB = {
 
 function makeJournalTestApp() {
   let transactionClient: unknown;
-  const transaction = vi.fn(
-    async (callback: (tx: unknown) => Promise<unknown>) => callback(transactionClient),
-  );
+  const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => {
+    return callback(transactionClient);
+  });
   const prisma = {
     journalSession: {
       findUnique: vi.fn().mockResolvedValue({
