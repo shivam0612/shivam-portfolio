@@ -2092,3 +2092,164 @@
     animation: none;
   }
 }
+
+
+/* Shared journal archive, sender note and in-app notification surfaces. */
+.journal-archive-nav {
+  margin-bottom: 18px;
+}
+.journal-archive-nav button {
+  position: relative;
+}
+.journal-unread-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #1a73e8;
+}
+.journal-share-card {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid #dadce0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 4px 16px rgb(60 64 67 / 7%);
+}
+.journal-share-card__open {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.journal-share-card__open h3 {
+  margin: 12px 0 7px;
+  color: #202124;
+  font-size: 1.1rem;
+}
+.journal-share-card__open p {
+  margin: 0 0 10px;
+  color: #5f6368;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.journal-share-revoke {
+  align-self: center;
+  padding: 8px 11px;
+  border: 1px solid #f5c6c2;
+  border-radius: 8px;
+  color: #b3261e;
+  background: #fef7f6;
+  font: inherit;
+  cursor: pointer;
+}
+.journal-share-revoked {
+  align-self: center;
+  color: #80868b;
+  font-size: 0.8rem;
+}
+.journal-share-caption {
+  margin: -8px 0 22px;
+  color: #5f6368;
+  font-size: 0.85rem;
+}
+.journal-share-note {
+  margin: 0 0 24px;
+  padding: 15px 18px;
+  border-left: 3px solid #1a73e8;
+  border-radius: 0 10px 10px 0;
+  background: #f1f6fe;
+}
+.journal-share-note span {
+  color: #1a73e8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.journal-share-note p {
+  margin: 8px 0 0;
+  color: #3c4043;
+  white-space: pre-wrap;
+}
+.journal-share-dialog > form,
+.journal-notification > div {
+  width: min(100%, 480px);
+  padding: 28px;
+  border: 1px solid #dadce0;
+  border-radius: 18px;
+  color: #202124;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(60 64 67 / 18%);
+}
+.journal-share-dialog h3,
+.journal-notification h3 {
+  margin: 0 0 10px;
+  color: #202124;
+}
+.journal-share-dialog p,
+.journal-notification p {
+  color: #5f6368;
+  line-height: 1.6;
+}
+.journal-share-dialog label {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  color: #3c4043;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.journal-share-dialog textarea {
+  min-height: 110px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #dadce0;
+  border-radius: 9px;
+  color: #202124;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+.journal-share-dialog textarea:focus {
+  outline: none;
+  border-color: #4285f4;
+  box-shadow: 0 0 0 3px rgb(66 133 244 / 14%);
+}
+.journal-share-counter {
+  display: block;
+  margin-top: 6px;
+  color: #80868b;
+  font-size: 0.75rem;
+  text-align: right;
+}
+.journal-share-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.journal-notification strong {
+  display: block;
+  margin: 12px 0;
+  color: #202124;
+}
+@media (max-width: 600px) {
+  .journal-share-card {
+    flex-direction: column;
+  }
+  .journal-share-revoke,
+  .journal-share-revoked {
+    align-self: flex-start;
+  }
+  .journal-share-dialog > form,
+  .journal-notification > div {
+    padding: 22px;
+  }
+}
