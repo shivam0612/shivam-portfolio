@@ -34,6 +34,19 @@ function makeJournalTestApp() {
     },
     journalUser: {
       findUnique: vi.fn().mockResolvedValue(userA),
+      findFirst: vi.fn().mockResolvedValue(userB),
+      findMany: vi.fn().mockResolvedValue([userB]),
+    },
+    journalShare: {
+      create: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    journalSavedShare: {
+      findMany: vi.fn().mockResolvedValue([]),
+      upsert: vi.fn().mockResolvedValue({}),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     journalEntry: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -168,4 +181,75 @@ describe('private multi-user journal authorization', () => {
       expect.objectContaining({ where: { userId: userB.id } }),
     );
   });
+
+  it('only shares entries owned by the authenticated account', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    const response = await request(app)
+      .post('/api/journal/entries/entry-owned-by-bob/share')
+      .set('Cookie', `journal_session=${token}`)
+      .send({ note: 'This reminded me of you.' });
+
+    expect(response.status).toBe(404);
+    expect(prisma.journalEntry.findFirst).toHaveBeenCalledWith({
+      where: { id: 'entry-owned-by-bob', userId: userA.id },
+      select: { id: true },
+    });
+    expect(prisma.journalShare.create).not.toHaveBeenCalled();
+  });
+
+  it('records the recipient and sender note when sharing an owned entry', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    vi.mocked(prisma.journalEntry.findFirst).mockResolvedValueOnce({ id: 'entry-a' } as never);
+    vi.mocked(prisma.journalShare.create).mockResolvedValueOnce({
+      id: 'share-a',
+      senderNote: 'This reminded me of you.',
+    } as never);
+
+    const response = await request(app)
+      .post('/api/journal/entries/entry-a/share')
+      .set('Cookie', `journal_session=${token}`)
+      .send({ note: 'This reminded me of you.' });
+
+    expect(response.status).toBe(201);
+    expect(prisma.journalShare.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          entryId: 'entry-a',
+          senderId: userA.id,
+          recipientId: userB.id,
+          senderNote: 'This reminded me of you.',
+        },
+      }),
+    );
+  });
+
+  it('only lists shares addressed to the signed-in recipient', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    const response = await request(app)
+      .get('/api/journal/shares/received')
+      .set('Cookie', `journal_session=${token}`);
+
+    expect(response.status).toBe(200);
+    expect(prisma.journalShare.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { recipientId: userA.id, revokedAt: null },
+      }),
+    );
+  });
+
+  it('does not allow a recipient to revoke someone else’s share', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    vi.mocked(prisma.journalShare.updateMany).mockResolvedValueOnce({ count: 0 } as never);
+
+    const response = await request(app)
+      .delete('/api/journal/shares/share-from-bob')
+      .set('Cookie', `journal_session=${token}`);
+
+    expect(response.status).toBe(404);
+    expect(prisma.journalShare.updateMany).toHaveBeenCalledWith({
+      where: { id: 'share-from-bob', senderId: userA.id, revokedAt: null },
+      data: expect.objectContaining({ revokedAt: expect.any(Date) }),
+    });
+  });
+
 });

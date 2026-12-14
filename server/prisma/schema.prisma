@@ -62,7 +62,10 @@ model JournalUser {
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
   entries      JournalEntry[]
-  sessions     JournalSession[]
+  sessions       JournalSession[]
+  sentShares     JournalShare[]      @relation("JournalShareSender")
+  receivedShares JournalShare[]     @relation("JournalShareRecipient")
+  savedShares    JournalSavedShare[]
 
   @@map("journal_users")
 }
@@ -94,5 +97,40 @@ model JournalEntry {
   @@index([entryDate])
   @@index([category, entryDate])
   @@index([userId, entryDate])
+  shares    JournalShare[]
+
   @@map("journal_entries")
+}
+
+
+model JournalShare {
+  id          String       @id @default(uuid()) @db.Uuid
+  entryId     String       @map("entry_id") @db.Uuid
+  senderId    String       @map("sender_id") @db.Uuid
+  recipientId String       @map("recipient_id") @db.Uuid
+  senderNote  String?      @map("sender_note") @db.VarChar(500)
+  sharedAt    DateTime     @default(now()) @map("shared_at")
+  readAt      DateTime?    @map("read_at")
+  revokedAt   DateTime?    @map("revoked_at")
+  entry       JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  sender      JournalUser  @relation("JournalShareSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   JournalUser  @relation("JournalShareRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  savedBy     JournalSavedShare[]
+
+  @@index([recipientId, revokedAt, sharedAt])
+  @@index([senderId, sharedAt])
+  @@map("journal_shares")
+}
+
+model JournalSavedShare {
+  id      String       @id @default(uuid()) @db.Uuid
+  shareId String       @map("share_id") @db.Uuid
+  userId  String       @map("user_id") @db.Uuid
+  savedAt DateTime     @default(now()) @map("saved_at")
+  share   JournalShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  user    JournalUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([shareId, userId])
+  @@index([userId, savedAt])
+  @@map("journal_saved_shares")
 }

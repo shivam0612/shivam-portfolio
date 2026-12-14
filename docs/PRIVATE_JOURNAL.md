@@ -50,3 +50,12 @@ The migration adds nullable ownership columns and does not delete journal entrie
 - Login is rate-limited; journal API responses and the journal page are marked no-store/noindex.
 - The editor stores plain text with Markdown shortcuts, not executable HTML.
 - Back up PostgreSQL using the same secure backup process as the rest of the application.
+
+
+## Sharing journal entries
+
+A signed-in account can share one of its own entries with the other configured journal account. The entry remains owned by its author; the recipient receives read-only access and cannot change the original. The sender may include an optional note of up to 500 characters when sharing.
+
+The share record is also the durable in-app notification. Its read timestamp tracks whether the recipient has opened it. Received, Sent, and Saved sections keep the shared archive separate from each account's private entries. Saving a share adds a reference to the shared archive; it does not copy the entry into the recipient's private journal.
+
+The sender can revoke a share at any time. Revocation removes access to the original from the recipient's received and saved views. Deleting the original entry also removes its share records. All share, save, read, and revoke operations are checked against the authenticated account on the server. Shared entries do not have comments or replies.

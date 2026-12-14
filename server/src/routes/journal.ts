@@ -75,6 +75,9 @@ const loginSchema = z.object({
   username: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(256),
 });
+const shareSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
 const entrySchema = z.object({
   title: z.string().trim().min(1).max(160),
   content: z.string().max(50000),
@@ -313,8 +316,14 @@ export function createJournalRouter({
           select: { entryDate: true },
         }),
       ]);
+      const shareTarget = await prisma.journalUser.findFirst({
+        where: { id: { not: req.journalUserId! } },
+        select: { username: true },
+      });
       res.json({
         success: true,
+        username: req.journalUsername,
+        shareTarget: shareTarget?.username ?? null,
         total,
         categories: groups.map((group) => ({
           name: group.category,
@@ -331,6 +340,256 @@ export function createJournalRouter({
           'Other',
         ],
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+
+  // A share row is the durable in-app notification for the recipient.
+  router.post(
+    '/entries/:id/share',
+    express.json({ limit: '8kb' }),
+    async (req: AuthRequest, res, next) => {
+      try {
+        const parsed = shareSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            success: false,
+            message: 'The sharing note must be 500 characters or fewer.',
+          });
+          return;
+        }
+
+        const senderId = req.journalUserId!;
+        const entry = await prisma.journalEntry.findFirst({
+          where: { id: req.params.id, userId: senderId },
+          select: { id: true },
+        });
+        if (!entry) {
+          res.status(404).json({ success: false, message: 'Entry not found.' });
+          return;
+        }
+
+        const otherUsers = await prisma.journalUser.findMany({
+          where: { id: { not: senderId } },
+          select: { id: true },
+          take: 2,
+        });
+        if (otherUsers.length !== 1) {
+          res.status(409).json({
+            success: false,
+            message: 'Sharing requires exactly one other journal account.',
+          });
+          return;
+        }
+
+        const recipientId = otherUsers[0]!.id;
+        const share = await prisma.journalShare.create({
+          data: {
+            entryId: entry.id,
+            senderId,
+            recipientId,
+            senderNote: parsed.data.note || null,
+          },
+          select: {
+            id: true,
+            senderNote: true,
+            sharedAt: true,
+            readAt: true,
+            revokedAt: true,
+            entry: {
+              select: {
+                id: true,
+                title: true,
+                content: true,
+                category: true,
+                entryDate: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+            },
+            sender: { select: { username: true } },
+            recipient: { select: { username: true } },
+          },
+        });
+        res.status(201).json({ success: true, share });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.get('/shares/received', async (req: AuthRequest, res, next) => {
+    try {
+      const unreadOnly = req.query.unread === 'true';
+      const shares = await prisma.journalShare.findMany({
+        where: {
+          recipientId: req.journalUserId!,
+          revokedAt: null,
+          ...(unreadOnly ? { readAt: null } : {}),
+        },
+        orderBy: { sharedAt: 'desc' },
+        take: 100,
+        select: {
+          id: true,
+          senderNote: true,
+          sharedAt: true,
+          readAt: true,
+          revokedAt: true,
+          entry: {
+            select: {
+              id: true,
+              title: true,
+              content: true,
+              category: true,
+              entryDate: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+          sender: { select: { username: true } },
+          recipient: { select: { username: true } },
+        },
+      });
+      res.json({ success: true, shares });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/shares/sent', async (req: AuthRequest, res, next) => {
+    try {
+      const shares = await prisma.journalShare.findMany({
+        where: { senderId: req.journalUserId! },
+        orderBy: { sharedAt: 'desc' },
+        take: 100,
+        select: {
+          id: true,
+          senderNote: true,
+          sharedAt: true,
+          readAt: true,
+          revokedAt: true,
+          entry: {
+            select: {
+              id: true,
+              title: true,
+              content: true,
+              category: true,
+              entryDate: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+          sender: { select: { username: true } },
+          recipient: { select: { username: true } },
+        },
+      });
+      res.json({ success: true, shares });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/shares/saved', async (req: AuthRequest, res, next) => {
+    try {
+      const saved = await prisma.journalSavedShare.findMany({
+        where: { userId: req.journalUserId! },
+        orderBy: { savedAt: 'desc' },
+        take: 100,
+        include: {
+          share: {
+            select: {
+              id: true,
+              senderNote: true,
+              sharedAt: true,
+              readAt: true,
+              revokedAt: true,
+              entry: {
+                select: {
+                  id: true,
+                  title: true,
+                  content: true,
+                  category: true,
+                  entryDate: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
+              },
+              sender: { select: { username: true } },
+              recipient: { select: { username: true } },
+            },
+          },
+        },
+      });
+      const shares = saved
+        .filter((item) => !item.share.revokedAt)
+        .map((item) => ({ ...item.share, savedAt: item.savedAt }));
+      res.json({ success: true, shares });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/shares/:id/read', async (req: AuthRequest, res, next) => {
+    try {
+      const result = await prisma.journalShare.updateMany({
+        where: { id: req.params.id, recipientId: req.journalUserId!, revokedAt: null },
+        data: { readAt: new Date() },
+      });
+      if (!result.count) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/shares/:id/save', async (req: AuthRequest, res, next) => {
+    try {
+      const share = await prisma.journalShare.findFirst({
+        where: { id: req.params.id, recipientId: req.journalUserId!, revokedAt: null },
+        select: { id: true },
+      });
+      if (!share) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
+      await prisma.journalSavedShare.upsert({
+        where: { shareId_userId: { shareId: share.id, userId: req.journalUserId! } },
+        create: { shareId: share.id, userId: req.journalUserId! },
+        update: {},
+      });
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/shares/:id/save', async (req: AuthRequest, res, next) => {
+    try {
+      await prisma.journalSavedShare.deleteMany({
+        where: { shareId: req.params.id, userId: req.journalUserId! },
+      });
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/shares/:id', async (req: AuthRequest, res, next) => {
+    try {
+      const result = await prisma.journalShare.updateMany({
+        where: { id: req.params.id, senderId: req.journalUserId!, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (!result.count) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
+      res.json({ success: true });
     } catch (error) {
       next(error);
     }
