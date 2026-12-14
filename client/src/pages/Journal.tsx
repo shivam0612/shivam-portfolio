@@ -470,6 +470,35 @@ export default function Journal() {
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    const pollForSharedEntries = async () => {
+      try {
+        const result = await api<{ shares: SharedEntry[] }>('/shares/received?unread=true');
+        if (!active || !result.shares.length) return;
+        setReceivedShares((current) => {
+          const pendingIds = new Set(result.shares.map((share) => share.id));
+          return [
+            ...result.shares,
+            ...current.filter((share) => !pendingIds.has(share.id)),
+          ];
+        });
+        if (!notificationDismissed.current) {
+          setNotificationPreview((current) => current ?? result.shares[0]!);
+        }
+      } catch {
+        // Notification polling is best-effort; the archive remains available on refresh.
+      }
+    };
+    const interval = window.setInterval(() => void pollForSharedEntries(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [authenticated]);
+
+
   function handleLogin() {
     setAuthenticated(true);
     load().catch((error) =>
@@ -602,6 +631,7 @@ export default function Journal() {
       setSentShares([]);
       setSavedShares([]);
       setNotificationPreview(null);
+      setSection('private');
       setCreating(false);
     }
   }
@@ -639,6 +669,7 @@ export default function Journal() {
     setSelected(null);
     setCreating(false);
     setNotificationPreview(null);
+    notificationDismissed.current = false;
   }
 
   async function submitShare(event: FormEvent) {
