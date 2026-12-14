@@ -1214,7 +1214,7 @@ export default function Journal() {
               </div>
 
               {confirmDelete && (
-                <div className="journal-confirm">
+                <div className="journal-confirm journal-delete-dialog">
                   <div>
                     <h3>Delete this entry?</h3>
                     <p>This permanently removes this journal entry.</p>
@@ -1234,7 +1234,7 @@ export default function Journal() {
         </section>
       </div>
       {confirmViewedDelete && viewing && (
-        <div className="journal-confirm">
+        <div className="journal-confirm journal-delete-dialog">
           <div>
             <h3>Delete your entry?</h3>
             <p>This permanently deletes your original entry and removes any shares of it. This cannot be undone.</p>
@@ -1250,7 +1250,7 @@ export default function Journal() {
         </div>
       )}
       {confirmSharedDelete && viewingShare && (
-        <div className="journal-confirm">
+        <div className="journal-confirm journal-delete-dialog">
           <div>
             <h3>Delete this shared entry?</h3>
             <p>This removes the shared entry from your Received and Saved archives only. The original entry will remain with {viewingShare.sender.username}.</p>
