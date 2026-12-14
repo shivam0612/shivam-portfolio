@@ -22,7 +22,7 @@ const userB = {
 };
 
 function makeJournalTestApp() {
-  let transactionClient: unknown;
+  let transactionClient: unknown = null;
   const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => {
     return callback(transactionClient);
   });
