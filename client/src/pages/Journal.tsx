@@ -29,9 +29,17 @@ type Entry = {
   entryDate: string;
   updatedAt: string;
 };
-type SpeechRecognitionAlternativeLike = { transcript: string };
-type SpeechRecognitionResultLike = { isFinal: boolean; 0: SpeechRecognitionAlternativeLike };
-type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionAlternativeLike = {
+  transcript: string;
+};
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+};
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+};
 type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
@@ -532,7 +540,7 @@ export default function Journal() {
         else interimText += transcript;
       }
       if (finalText.trim()) {
-        setContent((current) => current + (current && !/\\s$/.test(current) ? ' ' : '') + finalText.trim());
+        setContent((current) => current + (current && !/\s$/.test(current) ? ' ' : '') + finalText.trim());
       }
       setInterimTranscript(interimText);
     };
