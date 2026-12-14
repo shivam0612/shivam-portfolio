@@ -41,6 +41,7 @@ function makeJournalTestApp() {
       create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn(),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     journalSavedShare: {
@@ -57,6 +58,11 @@ function makeJournalTestApp() {
       count: vi.fn().mockResolvedValue(0),
       groupBy: vi.fn().mockResolvedValue([]),
     },
+    $transaction: vi
+      .fn()
+      .mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback(prisma),
+      ),
   } as unknown as PrismaClient;
 
   const app = express();
@@ -123,15 +129,67 @@ describe('private multi-user journal authorization', () => {
 
   it('prevents deleting an entry owned by another account', async () => {
     const { app, prisma } = makeJournalTestApp();
+    vi.mocked(prisma.journalEntry.findFirst).mockResolvedValueOnce(null as never);
 
     const response = await request(app)
       .delete('/api/journal/entries/entry-owned-by-bob')
       .set('Cookie', `journal_session=${token}`);
 
     expect(response.status).toBe(404);
-    expect(prisma.journalEntry.deleteMany).toHaveBeenCalledWith({
+    expect(prisma.journalEntry.findFirst).toHaveBeenCalledWith({
       where: { id: 'entry-owned-by-bob', userId: userA.id },
+      select: { id: true },
     });
+    expect(prisma.journalEntry.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.journalShare.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('deletes an owned entry and its share records in one transaction', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    vi.mocked(prisma.journalEntry.findFirst).mockResolvedValueOnce({ id: 'entry-a' } as never);
+    vi.mocked(prisma.journalEntry.deleteMany).mockResolvedValueOnce({ count: 1 } as never);
+
+    const response = await request(app)
+      .delete('/api/journal/entries/entry-a')
+      .set('Cookie', `journal_session=${token}`);
+
+    expect(response.status).toBe(200);
+    expect(prisma.journalShare.deleteMany).toHaveBeenCalledWith({
+      where: { entryId: 'entry-a' },
+    });
+    expect(prisma.journalEntry.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'entry-a', userId: userA.id },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+  });
+
+  it('allows a recipient to delete their share without deleting the original entry', async () => {
+    const { app, prisma } = makeJournalTestApp();
+
+    const response = await request(app)
+      .delete('/api/journal/shares/share-from-bob/received')
+      .set('Cookie', `journal_session=${token}`);
+
+    expect(response.status).toBe(200);
+    expect(prisma.journalShare.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'share-from-bob', recipientId: userA.id },
+    });
+    expect(prisma.journalEntry.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('does not allow a user to delete a share addressed to another account', async () => {
+    const { app, prisma } = makeJournalTestApp();
+    vi.mocked(prisma.journalShare.deleteMany).mockResolvedValueOnce({ count: 0 } as never);
+
+    const response = await request(app)
+      .delete('/api/journal/shares/share-addressed-to-bob/received')
+      .set('Cookie', `journal_session=${token}`);
+
+    expect(response.status).toBe(404);
+    expect(prisma.journalShare.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'share-addressed-to-bob', recipientId: userA.id },
+    });
+    expect(prisma.journalEntry.deleteMany).not.toHaveBeenCalled();
   });
 
   it('scopes totals, category counts and latest entry to the authenticated account', async () => {
