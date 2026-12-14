@@ -2012,3 +2012,83 @@
   -webkit-text-fill-color: #1a73e8;
   caret-color: #1a73e8;
 }
+
+/* Browser speech-to-text controls for private journal entries. */
+.journal-voice-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 10px;
+}
+.journal-voice-language {
+  display: grid;
+  gap: 5px;
+  color: #5f6368;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.journal-voice-language select {
+  min-width: 130px;
+  padding: 9px 11px;
+  border: 1px solid #dadce0;
+  border-radius: 9px;
+  color: #202124;
+  background: #fff;
+  font: inherit;
+}
+.journal-voice-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 9px 14px;
+  border: 1px solid #1a73e8;
+  border-radius: 9px;
+  color: #1a73e8;
+  background: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.journal-voice-button:hover:not(:disabled) {
+  background: #e8f0fe;
+}
+.journal-voice-button.is-listening {
+  color: #fff;
+  border-color: #d93025;
+  background: #d93025;
+  animation: journal-voice-pulse 1.5s ease-in-out infinite;
+}
+.journal-voice-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.journal-voice-hint,
+.journal-voice-interim {
+  color: #5f6368;
+  font-size: 0.8rem;
+}
+.journal-voice-interim {
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  border-left: 3px solid #1a73e8;
+  background: #f1f6fe;
+  overflow-wrap: anywhere;
+}
+@keyframes journal-voice-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(217 48 37 / 20%);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(217 48 37 / 0%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-voice-button.is-listening {
+    animation: none;
+  }
+}

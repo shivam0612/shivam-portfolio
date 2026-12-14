@@ -13,6 +13,8 @@ import {
   Check,
   ChevronLeft,
   LogOut,
+  Mic,
+  MicOff,
   Plus,
   Search,
   ShieldCheck,
@@ -27,6 +29,33 @@ type Entry = {
   entryDate: string;
   updatedAt: string;
 };
+type SpeechRecognitionAlternativeLike = {
+  transcript: string;
+};
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+};
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+};
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
+
 type Meta = {
   total: number;
   categories: { name: string; count: number }[];
@@ -304,6 +333,14 @@ export default function Journal() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSaved = useRef('');
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [speechLanguage, setSpeechLanguage] = useState('en-IN');
+  const [listening, setListening] = useState(false);
+  const [speechSupported] = useState(() => {
+    const speechWindow = window as SpeechRecognitionWindow;
+    return Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition);
+  });
+  const [interimTranscript, setInterimTranscript] = useState('');
 
   const load = useCallback(async () => {
     const [list, summary] = await Promise.all([
@@ -471,6 +508,65 @@ export default function Journal() {
       await load();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not delete entry.');
+    }
+  }
+
+  useEffect(() => () => recognitionRef.current?.abort(), []);
+
+  function toggleVoiceInput() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const speechWindow = window as SpeechRecognitionWindow;
+    const SpeechRecognitionConstructor = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognitionConstructor) {
+      setStatus('Voice typing is not supported in this browser. Please use a supported version of Chrome.');
+      return;
+    }
+    const recognition = new SpeechRecognitionConstructor();
+    recognition.lang = speechLanguage;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      let finalText = '';
+      let interimText = '';
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const transcript = result[0]?.transcript ?? '';
+        if (result.isFinal) finalText += transcript;
+        else interimText += transcript;
+      }
+      if (finalText.trim()) {
+        setContent((current) => current + (current && !/\s$/.test(current) ? ' ' : '') + finalText.trim());
+      }
+      setInterimTranscript(interimText);
+    };
+    recognition.onerror = (event) => {
+      const messages: Record<string, string> = {
+        'not-allowed': 'Microphone permission was denied. Allow microphone access in your browser settings.',
+        'no-speech': 'No speech was detected. Please try again.',
+        'audio-capture': 'No microphone was found. Connect or enable a microphone and try again.',
+        'language-not-supported': 'This speech service does not support the selected language.',
+        network: 'Speech recognition needs an internet connection. Please check your connection.',
+      };
+      setStatus(messages[event.error] ?? 'Voice typing stopped. Please try again.');
+      setInterimTranscript('');
+    };
+    recognition.onend = () => {
+      setListening(false);
+      setInterimTranscript('');
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = recognition;
+    setStatus('');
+    setListening(true);
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      recognitionRef.current = null;
+      setStatus('Could not start voice typing. Please try again.');
     }
   }
 
@@ -732,6 +828,21 @@ export default function Journal() {
                   </button>
                   <span>Markdown supported</span>
                 </div>
+                <div className="journal-voice-controls">
+                  <label className="journal-voice-language">
+                    <span>Speech language</span>
+                    <select value={speechLanguage} onChange={(event) => setSpeechLanguage(event.target.value)} disabled={listening}>
+                      <option value="en-IN">English</option>
+                      <option value="gu-IN">ગુજરાતી</option>
+                    </select>
+                  </label>
+                  <button type="button" className={listening ? 'journal-voice-button is-listening' : 'journal-voice-button'} onClick={toggleVoiceInput} disabled={!speechSupported} aria-pressed={listening}>
+                    {listening ? <MicOff size={17} /> : <Mic size={17} />}
+                    {listening ? 'Stop speaking' : 'Speak to type'}
+                  </button>
+                  <span className="journal-voice-hint">{listening ? 'Listening… speak naturally, then stop when finished.' : 'Your speech will be added to the writing area.'}</span>
+                </div>
+                {interimTranscript && <p className="journal-voice-interim" aria-live="polite">Recognizing: {interimTranscript}</p>}
 
                 <textarea
                   id="journal-content"
