@@ -292,10 +292,21 @@ export function createJournalRouter({
 
   router.delete('/entries/:id', async (req, res, next) => {
     try {
-      const result = await prisma.journalEntry.deleteMany({
-        where: { id: req.params.id, userId: (req as AuthRequest).journalUserId! },
+      const userId = (req as AuthRequest).journalUserId!;
+      const deletedCount = await prisma.$transaction(async (tx) => {
+        const entry = await tx.journalEntry.findFirst({
+          where: { id: req.params.id, userId },
+          select: { id: true },
+        });
+        if (!entry) return 0;
+
+        // Remove shares first because the original entry is protected by a restrictive FK.
+        // Saved-share rows cascade from each share; another user's own entries are untouched.
+        await tx.journalShare.deleteMany({ where: { entryId: entry.id } });
+        const result = await tx.journalEntry.deleteMany({ where: { id: entry.id, userId } });
+        return result.count;
       });
-      if (!result.count) {
+      if (!deletedCount) {
         res.status(404).json({ success: false, message: 'Entry not found.' });
         return;
       }
@@ -597,6 +608,27 @@ export function createJournalRouter({
       await prisma.journalSavedShare.deleteMany({
         where: { shareId, userId: req.journalUserId! },
       });
+      res.json({ success: true });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/shares/:id/received', async (req: AuthRequest, res, next) => {
+    try {
+      const shareId = singleRouteParam(req.params.id);
+      if (!shareId) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
+      const result = await prisma.journalShare.deleteMany({
+        where: { id: shareId, recipientId: req.journalUserId! },
+      });
+      if (!result.count) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
+      // Deleting this share also removes its saved-archive reference, not the original entry.
       res.json({ success: true });
     } catch (error) {
       next(error);
