@@ -336,7 +336,10 @@ export default function Journal() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [speechLanguage, setSpeechLanguage] = useState('en-IN');
   const [listening, setListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(true);
+  const [speechSupported] = useState(() => {
+    const speechWindow = window as SpeechRecognitionWindow;
+    return Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition);
+  });
   const [interimTranscript, setInterimTranscript] = useState('');
 
   const load = useCallback(async () => {
@@ -508,11 +511,7 @@ export default function Journal() {
     }
   }
 
-  useEffect(() => {
-    const speechWindow = window as SpeechRecognitionWindow;
-    setSpeechSupported(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition));
-    return () => recognitionRef.current?.abort();
-  }, []);
+  useEffect(() => () => recognitionRef.current?.abort(), []);
 
   function toggleVoiceInput() {
     if (listening) {
@@ -523,7 +522,6 @@ export default function Journal() {
     const SpeechRecognitionConstructor = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!SpeechRecognitionConstructor) {
       setStatus('Voice typing is not supported in this browser. Please use a supported version of Chrome.');
-      setSpeechSupported(false);
       return;
     }
     const recognition = new SpeechRecognitionConstructor();
