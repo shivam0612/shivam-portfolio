@@ -320,65 +320,6 @@ function Login({ onLogin }: { onLogin: () => void }) {
         </p>
       </div>
 
-      {shareDialogOpen && viewing && (
-        <div className="journal-confirm journal-share-dialog">
-          <form onSubmit={submitShare}>
-            <h3>Share this journal entry</h3>
-            <p>
-              This will give {meta.shareTarget ?? 'the other account'} read-only access to the original entry.
-              You can revoke access later.
-            </p>
-            <label>
-              A short message for the recipient
-              <textarea
-                value={shareNote}
-                onChange={(event) => setShareNote(event.target.value)}
-                maxLength={500}
-                placeholder="Add a little context about why you are sharing this…"
-              />
-            </label>
-            <span className="journal-share-counter">{shareNote.length} / 500</span>
-            <div className="journal-share-dialog__actions">
-              <button type="button" className="journal-secondary" onClick={() => setShareDialogOpen(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="journal-primary" disabled={sharing || !meta.shareTarget}>
-                <Share2 size={16} /> {sharing ? 'Sharing…' : 'Share entry'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-      {notificationPreview && (
-        <div className="journal-confirm journal-notification">
-          <div>
-            <p className="journal-eyebrow">NEW SHARED ENTRY</p>
-            <h3>{notificationPreview.sender.username} shared a journal entry</h3>
-            <strong>{notificationPreview.entry.title}</strong>
-            {notificationPreview.senderNote && <p>{notificationPreview.senderNote}</p>}
-            <div className="journal-share-dialog__actions">
-              <button
-                className="journal-secondary"
-                onClick={() => {
-                  notificationDismissed.current = true;
-                  setNotificationPreview(null);
-                }}
-              >
-                Later
-              </button>
-              <button
-                className="journal-primary"
-                onClick={() => {
-                  notificationDismissed.current = true;
-                  void openSharedShare(notificationPreview);
-                }}
-              >
-                Open shared entry
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
@@ -1259,6 +1200,66 @@ export default function Journal() {
           )}
         </section>
       </div>
+      {shareDialogOpen && viewing && (
+        <div className="journal-confirm journal-share-dialog">
+          <form onSubmit={submitShare}>
+            <h3>Share this journal entry</h3>
+            <p>
+              This will give {meta.shareTarget ?? 'the other account'} read-only access to the original entry.
+              You can revoke access later.
+            </p>
+            <label>
+              A short message for the recipient
+              <textarea
+                value={shareNote}
+                onChange={(event) => setShareNote(event.target.value)}
+                maxLength={500}
+                placeholder="Add a little context about why you are sharing this…"
+              />
+            </label>
+            <span className="journal-share-counter">{shareNote.length} / 500</span>
+            <div className="journal-share-dialog__actions">
+              <button type="button" className="journal-secondary" onClick={() => setShareDialogOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="journal-primary" disabled={sharing || !meta.shareTarget}>
+                <Share2 size={16} /> {sharing ? 'Sharing…' : 'Share entry'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {notificationPreview && (
+        <div className="journal-confirm journal-notification">
+          <div>
+            <p className="journal-eyebrow">NEW SHARED ENTRY</p>
+            <h3>{notificationPreview.sender.username} shared a journal entry</h3>
+            <strong>{notificationPreview.entry.title}</strong>
+            {notificationPreview.senderNote && <p>{notificationPreview.senderNote}</p>}
+            <div className="journal-share-dialog__actions">
+              <button
+                className="journal-secondary"
+                onClick={() => {
+                  notificationDismissed.current = true;
+                  setNotificationPreview(null);
+                }}
+              >
+                Later
+              </button>
+              <button
+                className="journal-primary"
+                onClick={() => {
+                  notificationDismissed.current = true;
+                  void openSharedShare(notificationPreview);
+                }}
+              >
+                Open shared entry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
