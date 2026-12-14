@@ -2307,7 +2307,6 @@
   }
 }
 
-
 /* Show journal deletion confirmations as compact floating toast cards. */
 .journal-delete-dialog {
   position: fixed;
