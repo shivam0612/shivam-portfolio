@@ -251,5 +251,4 @@ describe('private multi-user journal authorization', () => {
       data: expect.objectContaining({ revokedAt: expect.any(Date) }),
     });
   });
-
 });

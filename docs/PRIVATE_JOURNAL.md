@@ -51,7 +51,6 @@ The migration adds nullable ownership columns and does not delete journal entrie
 - The editor stores plain text with Markdown shortcuts, not executable HTML.
 - Back up PostgreSQL using the same secure backup process as the rest of the application.
 
-
 ## Sharing journal entries
 
 A signed-in account can share one of its own entries with the other configured journal account. The entry remains owned by its author; the recipient receives read-only access and cannot change the original. The sender may include an optional note of up to 500 characters when sharing.

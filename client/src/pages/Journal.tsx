@@ -319,7 +319,6 @@ function Login({ onLogin }: { onLogin: () => void }) {
           <ShieldCheck size={15} /> Private · Owner access only
         </p>
       </div>
-
     </main>
   );
 }

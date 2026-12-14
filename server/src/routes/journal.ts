@@ -32,6 +32,10 @@ function readCookie(req: Request): string | null {
   return null;
 }
 
+function singleRouteParam(value: string | string[] | undefined): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
 function digest(token: string, secret: string): string {
   return createHash('sha256').update(secret).update(':').update(token).digest('hex');
 }
@@ -345,7 +349,6 @@ export function createJournalRouter({
     }
   });
 
-
   // A share row is the durable in-app notification for the recipient.
   router.post(
     '/entries/:id/share',
@@ -361,9 +364,15 @@ export function createJournalRouter({
           return;
         }
 
+        const entryId = singleRouteParam(req.params.id);
+        if (!entryId) {
+          res.status(404).json({ success: false, message: 'Entry not found.' });
+          return;
+        }
+
         const senderId = req.journalUserId!;
         const entry = await prisma.journalEntry.findFirst({
-          where: { id: req.params.id, userId: senderId },
+          where: { id: entryId, userId: senderId },
           select: { id: true },
         });
         if (!entry) {
@@ -533,8 +542,13 @@ export function createJournalRouter({
 
   router.post('/shares/:id/read', async (req: AuthRequest, res, next) => {
     try {
+      const shareId = singleRouteParam(req.params.id);
+      if (!shareId) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
       const result = await prisma.journalShare.updateMany({
-        where: { id: req.params.id, recipientId: req.journalUserId!, revokedAt: null },
+        where: { id: shareId, recipientId: req.journalUserId!, revokedAt: null },
         data: { readAt: new Date() },
       });
       if (!result.count) {
@@ -549,8 +563,13 @@ export function createJournalRouter({
 
   router.post('/shares/:id/save', async (req: AuthRequest, res, next) => {
     try {
+      const shareId = singleRouteParam(req.params.id);
+      if (!shareId) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
       const share = await prisma.journalShare.findFirst({
-        where: { id: req.params.id, recipientId: req.journalUserId!, revokedAt: null },
+        where: { id: shareId, recipientId: req.journalUserId!, revokedAt: null },
         select: { id: true },
       });
       if (!share) {
@@ -570,8 +589,13 @@ export function createJournalRouter({
 
   router.delete('/shares/:id/save', async (req: AuthRequest, res, next) => {
     try {
+      const shareId = singleRouteParam(req.params.id);
+      if (!shareId) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
       await prisma.journalSavedShare.deleteMany({
-        where: { shareId: req.params.id, userId: req.journalUserId! },
+        where: { shareId, userId: req.journalUserId! },
       });
       res.json({ success: true });
     } catch (error) {
@@ -581,8 +605,13 @@ export function createJournalRouter({
 
   router.delete('/shares/:id', async (req: AuthRequest, res, next) => {
     try {
+      const shareId = singleRouteParam(req.params.id);
+      if (!shareId) {
+        res.status(404).json({ success: false, message: 'Shared entry not found.' });
+        return;
+      }
       const result = await prisma.journalShare.updateMany({
-        where: { id: req.params.id, senderId: req.journalUserId!, revokedAt: null },
+        where: { id: shareId, senderId: req.journalUserId!, revokedAt: null },
         data: { revokedAt: new Date() },
       });
       if (!result.count) {
