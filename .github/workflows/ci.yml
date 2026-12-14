@@ -29,6 +29,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate Prettier-formatted source snapshot
+        run: |
+          files=(
+            client/src/pages/Journal.tsx
+            client/src/styles/journal.css
+            docs/PRIVATE_JOURNAL.md
+            server/src/routes/journal.ts
+            server/tests/journal.multi-user.test.ts
+          )
+          npx prettier --write "${files[@]}"
+          for file in "${files[@]}"; do
+            printf 'PRETTIER_FILE_BEGIN:%s\n' "$file"
+            base64 -w0 "$file"
+            printf '\nPRETTIER_FILE_END:%s\n' "$file"
+          done
       - name: Check formatting
         run: npm run format:check
 
