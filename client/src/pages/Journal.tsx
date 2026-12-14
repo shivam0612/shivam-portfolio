@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Share2,
   Trash2,
 } from 'lucide-react';
 
@@ -29,6 +30,18 @@ type Entry = {
   entryDate: string;
   updatedAt: string;
 };
+type SharedEntry = {
+  id: string;
+  senderNote: string | null;
+  sharedAt: string;
+  readAt: string | null;
+  revokedAt: string | null;
+  savedAt?: string;
+  entry: Entry;
+  sender: { username: string };
+  recipient: { username: string };
+};
+type ArchiveSection = 'private' | 'received' | 'sent' | 'saved';
 type SpeechRecognitionAlternativeLike = {
   transcript: string;
 };
@@ -57,6 +70,8 @@ type SpeechRecognitionWindow = Window & {
 };
 
 type Meta = {
+  username: string;
+  shareTarget: string | null;
   total: number;
   categories: { name: string; count: number }[];
   latest: string | null;
@@ -313,6 +328,8 @@ export default function Journal() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [meta, setMeta] = useState<Meta>({
+    username: '',
+    shareTarget: null,
     total: 0,
     categories: [],
     latest: null,
@@ -341,14 +358,36 @@ export default function Journal() {
     return Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition);
   });
   const [interimTranscript, setInterimTranscript] = useState('');
+  const [section, setSection] = useState<ArchiveSection>('private');
+  const [receivedShares, setReceivedShares] = useState<SharedEntry[]>([]);
+  const [sentShares, setSentShares] = useState<SharedEntry[]>([]);
+  const [savedShares, setSavedShares] = useState<SharedEntry[]>([]);
+  const [viewingShare, setViewingShare] = useState<SharedEntry | null>(null);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareNote, setShareNote] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const [notificationPreview, setNotificationPreview] = useState<SharedEntry | null>(null);
+  const notificationDismissed = useRef(false);
 
   const load = useCallback(async () => {
-    const [list, summary] = await Promise.all([
+    const [list, summary, received, sent, saved] = await Promise.all([
       api<{ entries: Entry[] }>('/entries'),
       api<Meta>('/meta'),
+      api<{ shares: SharedEntry[] }>('/shares/received'),
+      api<{ shares: SharedEntry[] }>('/shares/sent'),
+      api<{ shares: SharedEntry[] }>('/shares/saved'),
     ]);
     setEntries(list.entries);
     setMeta(summary);
+    setReceivedShares(received.shares);
+    setSentShares(sent.shares);
+    setSavedShares(saved.shares);
+    const unread = received.shares.filter((share) => !share.readAt);
+    if (unread.length && !notificationDismissed.current) {
+      setNotificationPreview((current) => current ?? unread[0]!);
+    } else if (!unread.length) {
+      setNotificationPreview(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -370,6 +409,35 @@ export default function Journal() {
       active = false;
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    const pollForSharedEntries = async () => {
+      try {
+        const result = await api<{ shares: SharedEntry[] }>('/shares/received?unread=true');
+        if (!active || !result.shares.length) return;
+        setReceivedShares((current) => {
+          const pendingIds = new Set(result.shares.map((share) => share.id));
+          return [
+            ...result.shares,
+            ...current.filter((share) => !pendingIds.has(share.id)),
+          ];
+        });
+        if (!notificationDismissed.current) {
+          setNotificationPreview((current) => current ?? result.shares[0]!);
+        }
+      } catch {
+        // Notification polling is best-effort; the archive remains available on refresh.
+      }
+    };
+    const interval = window.setInterval(() => void pollForSharedEntries(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [authenticated]);
+
 
   function handleLogin() {
     setAuthenticated(true);
@@ -446,6 +514,8 @@ export default function Journal() {
   }, [title, content, category, entryDate, authenticated, editing, saveEntry]);
 
   function newEntry() {
+    setSection('private');
+    setViewingShare(null);
     setViewing(null);
     lastSaved.current = '';
     setSelected(null);
@@ -459,6 +529,8 @@ export default function Journal() {
   }
 
   function openEntry(entry: Entry) {
+    setSection('private');
+    setViewingShare(null);
     setViewing(entry);
     setSelected(null);
     setCreating(false);
@@ -494,6 +566,12 @@ export default function Journal() {
       setEntries([]);
       setSelected(null);
       setViewing(null);
+      setViewingShare(null);
+      setReceivedShares([]);
+      setSentShares([]);
+      setSavedShares([]);
+      setNotificationPreview(null);
+      setSection('private');
       setCreating(false);
     }
   }
@@ -508,6 +586,72 @@ export default function Journal() {
       await load();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not delete entry.');
+    }
+  }
+
+
+  async function openSharedShare(share: SharedEntry) {
+    let openedShare = share;
+    if (share.recipient.username === meta.username && !share.readAt) {
+      try {
+        await api('/shares/' + share.id + '/read', { method: 'POST' });
+        openedShare = { ...share, readAt: new Date().toISOString() };
+        setReceivedShares((current) =>
+          current.map((item) => (item.id === share.id ? openedShare : item)),
+        );
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Could not open shared entry.');
+        return;
+      }
+    }
+    setViewing(null);
+    setViewingShare(openedShare);
+    setSelected(null);
+    setCreating(false);
+    setNotificationPreview(null);
+    notificationDismissed.current = false;
+  }
+
+  async function submitShare(event: FormEvent) {
+    event.preventDefault();
+    if (!viewing || sharing) return;
+    setSharing(true);
+    try {
+      await api('/entries/' + viewing.id + '/share', {
+        method: 'POST',
+        body: JSON.stringify({ note: shareNote.trim() }),
+      });
+      setShareDialogOpen(false);
+      setShareNote('');
+      setStatus('Entry shared with ' + (meta.shareTarget ?? 'the other journal account') + '.');
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not share this entry.');
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function toggleSavedShare() {
+    if (!viewingShare) return;
+    const alreadySaved = savedShares.some((share) => share.id === viewingShare.id);
+    try {
+      await api('/shares/' + viewingShare.id + '/save', {
+        method: alreadySaved ? 'DELETE' : 'POST',
+      });
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update the shared archive.');
+    }
+  }
+
+  async function revokeShare(shareId: string) {
+    try {
+      await api('/shares/' + shareId, { method: 'DELETE' });
+      if (viewingShare?.id === shareId) setViewingShare(null);
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not revoke sharing.');
     }
   }
 
@@ -592,6 +736,18 @@ export default function Journal() {
   const collections = [
     ...new Set([...meta.suggestedCategories, ...meta.categories.map((item) => item.name)]),
   ];
+  const activeShares =
+    section === 'received'
+      ? receivedShares
+      : section === 'sent'
+        ? sentShares
+        : savedShares;
+  const sectionTitle =
+    section === 'received'
+      ? 'Received entries'
+      : section === 'sent'
+        ? 'Entries you shared'
+        : 'Saved shared entries';
 
   if (authenticated === null) {
     return <div className="journal-loading"><JournalBackgroundObjects />Opening your private journal…</div>;
@@ -641,7 +797,23 @@ export default function Journal() {
             <span>Entries saved</span>
             <strong>{meta.total}</strong>
           </div>
-          <div className="journal-categories">
+          <div className="journal-categories journal-archive-nav">
+            <p className="journal-eyebrow">YOUR ARCHIVES</p>
+            <button className={section === 'private' ? 'is-active' : ''} onClick={() => { setSection('private'); setViewing(null); setViewingShare(null); setFilter(''); }}>
+              Private entries <span>{meta.total}</span>
+            </button>
+            <button className={section === 'received' ? 'is-active' : ''} onClick={() => { setSection('received'); setViewing(null); setViewingShare(null); }}>
+              Received <span>{receivedShares.length}</span>
+              {receivedShares.some((share) => !share.readAt) && <span className="journal-unread-dot" aria-label="Unread shared entries" />}
+            </button>
+            <button className={section === 'sent' ? 'is-active' : ''} onClick={() => { setSection('sent'); setViewing(null); setViewingShare(null); }}>
+              Sent <span>{sentShares.length}</span>
+            </button>
+            <button className={section === 'saved' ? 'is-active' : ''} onClick={() => { setSection('saved'); setViewing(null); setViewingShare(null); }}>
+              Saved <span>{savedShares.length}</span>
+            </button>
+          </div>
+          {section === 'private' && <div className="journal-categories">
             <p className="journal-eyebrow">COLLECTIONS</p>
             <button className={!filter ? 'is-active' : ''} onClick={() => setFilter('')}>
               All entries <span>{meta.total}</span>
@@ -656,12 +828,54 @@ export default function Journal() {
                 <span>{meta.categories.find((item) => item.name === name)?.count ?? 0}</span>
               </button>
             ))}
-          </div>
-          <p className="journal-sidebar__foot">Only you can access this space.</p>
+          </div>}
+          <p className="journal-sidebar__foot">Private entries remain yours. Shared entries are read-only.</p>
         </aside>
 
         <section className="journal-main">
-          {!editing && viewing ? (
+          {!editing && viewingShare ? (
+            <article className="journal-reading">
+              <button className="journal-back" onClick={() => setViewingShare(null)}>
+                <ChevronLeft size={17} /> Back to {sectionTitle}
+              </button>
+              <div className="journal-reading__paper">
+                <div className="journal-reading__meta">
+                  <span>{viewingShare.entry.category}</span>
+                  <time>{dateText(viewingShare.entry.entryDate)}</time>
+                </div>
+                <h2>{viewingShare.entry.title}</h2>
+                <p className="journal-share-caption">
+                  {viewingShare.sender.username === meta.username
+                    ? 'Shared with ' + viewingShare.recipient.username
+                    : 'Shared by ' + viewingShare.sender.username}
+                </p>
+                {viewingShare.senderNote && (
+                  <aside className="journal-share-note">
+                    <span>MESSAGE FROM {viewingShare.sender.username.toUpperCase()}</span>
+                    <p>{viewingShare.senderNote}</p>
+                  </aside>
+                )}
+                <JournalContent content={viewingShare.entry.content} />
+              </div>
+              <div className="journal-reading__actions">
+                <button className="journal-secondary" onClick={() => setViewingShare(null)}>
+                  <ChevronLeft size={16} /> Back to archive
+                </button>
+                {viewingShare.recipient.username === meta.username && (
+                  <button className="journal-primary" onClick={toggleSavedShare}>
+                    {savedShares.some((share) => share.id === viewingShare.id)
+                      ? 'Remove from Saved'
+                      : 'Save to Shared Archive'}
+                  </button>
+                )}
+                {viewingShare.sender.username === meta.username && !viewingShare.revokedAt && (
+                  <button className="journal-delete" onClick={() => void revokeShare(viewingShare.id)}>
+                    Revoke Sharing
+                  </button>
+                )}
+              </div>
+            </article>
+          ) : !editing && viewing ? (
             <article className="journal-reading">
               <button className="journal-back" onClick={() => setViewing(null)}>
                 <ChevronLeft size={17} /> Back to Archives
@@ -678,11 +892,79 @@ export default function Journal() {
                 <button className="journal-secondary" onClick={() => setViewing(null)}>
                   <ChevronLeft size={16} /> Back to Archives
                 </button>
+                {meta.shareTarget && (
+                  <button
+                    className="journal-secondary"
+                    onClick={() => {
+                      setShareNote('');
+                      setShareDialogOpen(true);
+                    }}
+                  >
+                    <Share2 size={16} /> Share with {meta.shareTarget}
+                  </button>
+                )}
                 <button className="journal-primary" onClick={editViewedEntry}>
                   Edit Entry
                 </button>
               </div>
             </article>
+          ) : !editing && section !== 'private' ? (
+            <>
+              <div className="journal-heading">
+                <div>
+                  <p className="journal-eyebrow">THE SHARED ARCHIVE</p>
+                  <h2>{sectionTitle}</h2>
+                  <p className="journal-muted">
+                    {section === 'received'
+                      ? 'Entries shared with you. The original remains private to its author.'
+                      : section === 'sent'
+                        ? 'Entries you have shared with the other journal account.'
+                        : 'A personal collection of shared entries you chose to keep.'}
+                  </p>
+                </div>
+                <div className="journal-count">{activeShares.length} saved</div>
+              </div>
+              {activeShares.length ? (
+                <div className="journal-entry-list">
+                  {activeShares.map((share) => (
+                    <article className="journal-share-card" key={share.id}>
+                      <button className="journal-share-card__open" onClick={() => void openSharedShare(share)}>
+                        <div className="journal-entry-card__meta">
+                          <span>{share.entry.category}</span>
+                          <time>{dateText(share.sharedAt)}</time>
+                        </div>
+                        <h3>{share.entry.title}</h3>
+                        <p>
+                          {section === 'sent'
+                            ? 'To ' + share.recipient.username
+                            : 'From ' + share.sender.username}
+                          {share.senderNote ? ' · ' + share.senderNote : ''}
+                        </p>
+                        <span className="journal-entry-card__open">Open shared entry →</span>
+                      </button>
+                      {section === 'sent' && !share.revokedAt && (
+                        <button className="journal-share-revoke" onClick={() => void revokeShare(share.id)}>
+                          Revoke access
+                        </button>
+                      )}
+                      {share.revokedAt && <span className="journal-share-revoked">Access revoked</span>}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="journal-empty">
+                  <BookOpen size={28} />
+                  <h3>Nothing here yet.</h3>
+                  <p>
+                    {section === 'received'
+                      ? 'Shared entries from the other account will appear here.'
+                      : section === 'sent'
+                        ? 'Entries you share will appear here.'
+                        : 'Save a received entry to keep it in this archive.'}
+                  </p>
+                </div>
+              )}
+            </>
           ) : !editing ? (
             <>
               <div className="journal-heading">
@@ -917,6 +1199,66 @@ export default function Journal() {
           )}
         </section>
       </div>
+      {shareDialogOpen && viewing && (
+        <div className="journal-confirm journal-share-dialog">
+          <form onSubmit={submitShare}>
+            <h3>Share this journal entry</h3>
+            <p>
+              This will give {meta.shareTarget ?? 'the other account'} read-only access to the original entry.
+              You can revoke access later.
+            </p>
+            <label>
+              A short message for the recipient
+              <textarea
+                value={shareNote}
+                onChange={(event) => setShareNote(event.target.value)}
+                maxLength={500}
+                placeholder="Add a little context about why you are sharing this…"
+              />
+            </label>
+            <span className="journal-share-counter">{shareNote.length} / 500</span>
+            <div className="journal-share-dialog__actions">
+              <button type="button" className="journal-secondary" onClick={() => setShareDialogOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="journal-primary" disabled={sharing || !meta.shareTarget}>
+                <Share2 size={16} /> {sharing ? 'Sharing…' : 'Share entry'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {notificationPreview && (
+        <div className="journal-confirm journal-notification">
+          <div>
+            <p className="journal-eyebrow">NEW SHARED ENTRY</p>
+            <h3>{notificationPreview.sender.username} shared a journal entry</h3>
+            <strong>{notificationPreview.entry.title}</strong>
+            {notificationPreview.senderNote && <p>{notificationPreview.senderNote}</p>}
+            <div className="journal-share-dialog__actions">
+              <button
+                className="journal-secondary"
+                onClick={() => {
+                  notificationDismissed.current = true;
+                  setNotificationPreview(null);
+                }}
+              >
+                Later
+              </button>
+              <button
+                className="journal-primary"
+                onClick={() => {
+                  notificationDismissed.current = true;
+                  void openSharedShare(notificationPreview);
+                }}
+              >
+                Open shared entry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
